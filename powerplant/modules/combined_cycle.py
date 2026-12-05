@@ -129,15 +129,17 @@ def analyze(df: pd.DataFrame, ref: CCReference, prices: Optional[Prices] = None)
         idx["q_stack_excess_kw"] = dq
     if eta_b_ref is not None and eta_b_ref > idx["eta_bottoming"]:
         dp_bott = (eta_b_ref - idx["eta_bottoming"]) * idx["q_recovered_kw"]
-    # the part-load reference follows the load the plant WOULD carry without the identified defects, so a power loss
-    # caused by a defect is not forgiven as "part load"
-    load_ref = (p_net + dp_stack + dp_bott) / f_p / ref.rated_net_power_iso_kw
+
+    # part-load reference follows the load the plant WOULD have without the controllable defects: a power loss
+    # caused by a defect must not be forgiven as "part load"
+    load_ref = (p_corr + (dp_stack + dp_bott) / f_p) / ref.rated_net_power_iso_kw
     part = float(cur.f_hr_load(np.clip(load_ref, 0.5, 1.0)))
     hr_ref = ref.design_hr_net_iso_kj_kwh * part * f_h             # reference at the same ambient and load
     hr_ref_iso = ref.design_hr_net_iso_kj_kwh * part
     total = hr - hr_ref
     items: Dict[str, float] = {"ambient_conditions_not_blamed": hr_ref - hr_ref_iso,
-                               "stack_temperature": dhr(dp_stack), "bottoming_cycle_efficiency": dhr(dp_bott)}
+                               "stack_temperature": dhr(dp_stack),
+                               "bottoming_cycle_efficiency": dhr(dp_bott)}
     controllable = items["stack_temperature"] + items["bottoming_cycle_efficiency"]
     gap = {"hr_ref_kj_kwh": hr_ref, "hr_gap_total_kj_kwh": total,
            **{f"dhr_{k}_kj_kwh": v for k, v in items.items()},
