@@ -14,12 +14,14 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 | `powerplant/core/steam.py` | IAPWS-IF97 regions 1, 2 and saturation, verified against the standard's check values (region 3 raises an error) |
 | `powerplant/core/uncertainty.py` | Taylor propagation of sensor uncertainty through any performance function |
 | `powerplant/modules/steam_plant.py` | boiler direct/indirect efficiency, HP efficiency, heat rate, condenser expected back-pressure, heat-rate deviation table, diagnosis, uncertainty |
-| combined cycle, diesel, HRSG, expanders, PV, site water balance modules | **not implemented yet** |
+| `powerplant/modules/hrsg.py` | HRSG / waste-heat recovery: gas-steam heat balance check, recovery ratio, pinch, economizer approach, acid dew-point margin, extra recovery potential, diagnosis |
+| `powerplant/modules/combined_cycle.py` | plant efficiency and heat rate, bottoming-cycle efficiency, stack loss, heat-rate deviation table (ambient / stack temperature / bottoming cycle / GT side), diagnosis |
+| diesel, expanders (GE, SE), PV, site water balance modules | **not implemented yet** |
 
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 63 tests
+    python -m pytest tests -q                            # 74 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -33,3 +35,5 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 * Stack flow without a flow meter uses an approximate F-factor (natural gas only) with 10 % assumed uncertainty.
 * Load fraction is relative to ambient-corrected capability; base load with real degradation reads slightly below 100 %.
 * Uncertainty treats sensor sigma as fully systematic (conservative); default sigmas in the catalogue are typical, not certified.
+* CC module: exhaust heat comes from a gas-turbine energy balance (no exhaust flow in the catalogue) with an assumed 2 % GT loss; ambient and part-load curves are generic placeholders; condenser back-pressure is flagged but not costed.
+* HRSG module: single pressure level; power estimate only if the user supplies `steam_cycle_eta`.
