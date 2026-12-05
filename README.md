@@ -1,0 +1,35 @@
+# Power-plant energy and water efficiency platform (prototype core)
+
+Implements the SRS: data catalogue, database, validation, and the first modules.
+
+| Part | Status |
+|---|---|
+| `db/schema.sql`, `db/schema_env.sql` | PostgreSQL 16 schema (29 tables): units, measurements, references, results, solutions, emissions, effluent. Tested by loading and constraint checks. TimescaleDB lines are commented out and untested. |
+| `powerplant/variables.py` | 193 input variables for 8 unit types + 22 effluent parameters (single source of truth) |
+| `powerplant/templates.py` | generates `templates/*.csv` and `db/seed_*.sql` from the catalogue |
+| `powerplant/core/` | units, ideal-gas thermodynamics, validation, gap filling, steady-state detection |
+| `powerplant/modules/gas_turbine.py` | indices, ISO correction, gap split (ambient / controllable / degradation), diagnosis, inlet cooling, uncertainty |
+| `powerplant/modules/emissions.py` | NOx/CO/SO2/NH3 (CEMS), CO2 (carbon balance), CH4, O2 correction, compliance, CO2eq, PV avoided CO2 |
+| `powerplant/modules/effluent.py` | per-stream loads, compliance, thermal load, reuse potential, site summary, cooling-tower salt balance and COC effect |
+| `powerplant/core/steam.py` | IAPWS-IF97 regions 1, 2 and saturation, verified against the standard's check values (region 3 raises an error) |
+| `powerplant/core/uncertainty.py` | Taylor propagation of sensor uncertainty through any performance function |
+| `powerplant/modules/steam_plant.py` | boiler direct/indirect efficiency, HP efficiency, heat rate, condenser expected back-pressure, heat-rate deviation table, diagnosis, uncertainty |
+| combined cycle, diesel, HRSG, expanders, PV, site water balance modules | **not implemented yet** |
+
+## Setup
+    python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
+    psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
+    python -m pytest tests -q                            # 63 tests
+    python examples/demo_pipeline.py                     # synthetic end-to-end run
+
+## Limitations (read before using numbers)
+* Gas thermodynamics is a built-in ideal-gas model (error < ~0.5 % in cp for air and lean exhaust). Steam/water uses
+  IAPWS-IF97 (regions 1, 2, saturation); the near-critical region 3 and region 5 are not implemented.
+* Steam module: indirect boiler method and F-factor flow are natural gas only; feed-water-heater TTD/DCA, reheat spray and
+  main-steam temperature deviation are not modelled yet; LP efficiency and reheat/LP flow fractions are stated assumptions.
+* GT correction curves and the part-load heat-rate curve are GENERIC placeholders. Results are labelled
+  `correction_source = generic`; load OEM curves with `CorrectionCurves.from_oem` before relying on them.
+* No emission limit, discharge limit or GWP value is built in. Load the permit/standard of the site.
+* Stack flow without a flow meter uses an approximate F-factor (natural gas only) with 10 % assumed uncertainty.
+* Load fraction is relative to ambient-corrected capability; base load with real degradation reads slightly below 100 %.
+* Uncertainty treats sensor sigma as fully systematic (conservative); default sigmas in the catalogue are typical, not certified.
