@@ -19,12 +19,12 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 | `powerplant/modules/diesel.py` | Diesel/gas engine: SFC and efficiency, ambient-corrected SFC vs part-load reference, fuel/cost/CO2 gap, jacket + exhaust heat-recovery potential, exhaust spread, charge-air and lube-oil checks |
 | `powerplant/modules/expanders.py` | Gas/air expander (GE) and steam expander (SE): isentropic efficiency, shaft-power balance check, power gap vs user reference efficiency, hydrate margin (GE), wet exhaust, PRV bypass and make-up (SE), uncertainty |
 | `powerplant/modules/photovoltaic.py` | PV: PR and temperature-corrected PR, expected power, loss split (soiling / availability / unexplained), clipping, inverter efficiency, module-temperature check, cleaning water, avoided CO2, annual value, uncertainty |
-| site water balance module | **not implemented yet** |
+| `powerplant/modules/water_balance.py` | Site water balance: grouped streams, closure error vs meter uncertainty, specific intake/consumption/discharge, recycle ratio, cooling-tower COC from flows and TDS, evaporation check, COC-target and benchmark savings, reuse value, row for the `water_balance` table |
 
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 98 tests
+    python -m pytest tests -q                            # 106 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -42,4 +42,5 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 * Diesel module: derating, SFC ambient coefficient and part-load SFC curve are generic; engine-health checks (charge air, lube oil) only run against user-supplied references.
 * Expander module: no reference efficiency is built in (`eta_is_ref` is required); hydrate margin, minimum outlet quality (0.88) and shaft/enthalpy range are generic thresholds; SE outlet enthalpy comes from shaft power when the outlet is wet.
 * PV module: reference PR (`pr_ref_tc`, default 0.88), temperature coefficient (-0.35 %/degC), NOCT (45 degC) and all alarm thresholds are generic; supply commissioning values. Annual value needs `annual_poa_kwh_m2`.
+* Water balance: meter uncertainty defaults to 2 % per flow; benchmark and COC target are user data; a higher COC is not checked against scaling/corrosion limits; the evaporation check uses a generic 80 % latent share of the rejected heat.
 * HRSG module: single pressure level; power estimate only if the user supplies `steam_cycle_eta`.
