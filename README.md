@@ -18,12 +18,13 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 | `powerplant/modules/combined_cycle.py` | plant efficiency and heat rate, bottoming-cycle efficiency, stack loss, heat-rate deviation table (ambient / stack temperature / bottoming cycle / GT side), diagnosis |
 | `powerplant/modules/diesel.py` | Diesel/gas engine: SFC and efficiency, ambient-corrected SFC vs part-load reference, fuel/cost/CO2 gap, jacket + exhaust heat-recovery potential, exhaust spread, charge-air and lube-oil checks |
 | `powerplant/modules/expanders.py` | Gas/air expander (GE) and steam expander (SE): isentropic efficiency, shaft-power balance check, power gap vs user reference efficiency, hydrate margin (GE), wet exhaust, PRV bypass and make-up (SE), uncertainty |
-| PV, site water balance modules | **not implemented yet** |
+| `powerplant/modules/photovoltaic.py` | PV: PR and temperature-corrected PR, expected power, loss split (soiling / availability / unexplained), clipping, inverter efficiency, module-temperature check, cleaning water, avoided CO2, annual value, uncertainty |
+| site water balance module | **not implemented yet** |
 
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 90 tests
+    python -m pytest tests -q                            # 98 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -40,4 +41,5 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 * CC module: exhaust heat comes from a gas-turbine energy balance (no exhaust flow in the catalogue) with an assumed 2 % GT loss; ambient and part-load curves are generic placeholders; condenser back-pressure is flagged but not costed.
 * Diesel module: derating, SFC ambient coefficient and part-load SFC curve are generic; engine-health checks (charge air, lube oil) only run against user-supplied references.
 * Expander module: no reference efficiency is built in (`eta_is_ref` is required); hydrate margin, minimum outlet quality (0.88) and shaft/enthalpy range are generic thresholds; SE outlet enthalpy comes from shaft power when the outlet is wet.
+* PV module: reference PR (`pr_ref_tc`, default 0.88), temperature coefficient (-0.35 %/degC), NOCT (45 degC) and all alarm thresholds are generic; supply commissioning values. Annual value needs `annual_poa_kwh_m2`.
 * HRSG module: single pressure level; power estimate only if the user supplies `steam_cycle_eta`.
