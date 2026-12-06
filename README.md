@@ -16,12 +16,13 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 | `powerplant/modules/steam_plant.py` | boiler direct/indirect efficiency, HP efficiency, heat rate, condenser expected back-pressure, heat-rate deviation table, diagnosis, uncertainty |
 | `powerplant/modules/hrsg.py` | HRSG / waste-heat recovery: gas-steam heat balance check, recovery ratio, pinch, economizer approach, acid dew-point margin, extra recovery potential, diagnosis |
 | `powerplant/modules/combined_cycle.py` | plant efficiency and heat rate, bottoming-cycle efficiency, stack loss, heat-rate deviation table (ambient / stack temperature / bottoming cycle / GT side), diagnosis |
-| diesel, expanders (GE, SE), PV, site water balance modules | **not implemented yet** |
+| `powerplant/modules/diesel.py` | Diesel/gas engine: SFC and efficiency, ambient-corrected SFC vs part-load reference, fuel/cost/CO2 gap, jacket + exhaust heat-recovery potential, exhaust spread, charge-air and lube-oil checks |
+| expanders (GE, SE), PV, site water balance modules | **not implemented yet** |
 
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 74 tests
+    python -m pytest tests -q                            # 81 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -36,4 +37,5 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 * Load fraction is relative to ambient-corrected capability; base load with real degradation reads slightly below 100 %.
 * Uncertainty treats sensor sigma as fully systematic (conservative); default sigmas in the catalogue are typical, not certified.
 * CC module: exhaust heat comes from a gas-turbine energy balance (no exhaust flow in the catalogue) with an assumed 2 % GT loss; ambient and part-load curves are generic placeholders; condenser back-pressure is flagged but not costed.
+* Diesel module: derating, SFC ambient coefficient and part-load SFC curve are generic; engine-health checks (charge air, lube oil) only run against user-supplied references.
 * HRSG module: single pressure level; power estimate only if the user supplies `steam_cycle_eta`.
