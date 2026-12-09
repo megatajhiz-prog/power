@@ -115,3 +115,12 @@ def test_ui_page_has_env_forms():
     html = (Path(api.__file__).parent / "web" / "index.html").read_text(encoding="utf-8")
     for needle in ('id="kind"', "analysis_kind:'emissions'", "analysis_kind:'effluent'", "function efCard"):
         assert needle in html
+
+
+def test_pfd_page_served_and_has_phase4():
+    import socket, threading, time, urllib.request
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    threading.Thread(target=api.serve, args=(port,), daemon=True).start(); time.sleep(0.5)
+    html = urllib.request.urlopen(f"http://127.0.0.1:{port}/pfd").read().decode()
+    for needle in ("pbplay", "cmpA", "waterSvg", "ppee.pfd"):
+        assert needle in html

@@ -24,7 +24,7 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 158 tests
+    python -m pytest tests -q                            # 159 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -59,3 +59,6 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 
 ## Emissions and effluent through the API and UI
 `powerplant/api_env.py` adds two request kinds (`"analysis_kind": "emissions"` for GT/ST/CC/HR/DG stack data, `"effluent"` for one or more streams with columns named `<stream>.<parameter>`). Limits (permit values), GWP and receiving-water data are always supplied by the user; nothing regulatory is built in. The web UI has a matching "analysis type" selector with a limits editor, stream editor and result view. Not covered through the API yet: cooling-tower salt balance, PV avoided CO2, `below_dl` (detection-limit) flags.
+
+## PFD prototype (phase 4)
+`python -m powerplant.api --serve 8080` also serves the interactive PFD at `/pfd`: editable per-plant diagrams (undo/redo, versions, validation), historical playback (simulated day, live recording or pasted CSV with tag columns), before/after comparison, and a water-balance Sankey. All values in it are simulated or user-typed demo data; it is not yet connected to the analysis API, and the PFD/versions are stored only in the browser (`localStorage`), not in the `pfd_*` database tables.

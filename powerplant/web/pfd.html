@@ -1,0 +1,745 @@
+<title>نمونه PFD توربین گازی</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: toolbar on top; schematic canvas (LTR drawing) beside an inspector panel; validation strip below.
+   Palette: cool drafting-paper neutrals, one teal accent, separate semantic status colours. */
+:root{
+  --bg:#e9eef0; --panel:#f6f9fa; --canvas:#fcfdfd; --grid:#e3eaed; --ink:#17262e; --muted:#5b6d76; --line:#c8d4d9;
+  --accent:#0d6b73; --accent-ink:#ffffff;
+  --ok:#2a8a57; --warn:#b97a00; --crit:#c8372d; --info:#3a6fb0; --stale:#8a979d;
+  --air:#3a78b8; --fuel:#c4691a; --gas:#b5483a; --shaft:#5b6d76;
+  --font:'Vazirmatn',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1519; --panel:#151f24; --canvas:#0b1115; --grid:#18242a; --ink:#dbe6ea; --muted:#8fa1a9; --line:#2a3a42;
+  --accent:#4fb6bf; --accent-ink:#06191c;
+  --ok:#4cc083; --warn:#e0a526; --crit:#f0645a; --info:#6ea4e6; --stale:#6c7b82;
+  --air:#6ea4e6; --fuel:#e89a50; --gas:#e57f70; --shaft:#8fa1a9; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1519; --panel:#151f24; --canvas:#0b1115; --grid:#18242a; --ink:#dbe6ea; --muted:#8fa1a9; --line:#2a3a42;
+  --accent:#4fb6bf; --accent-ink:#06191c;
+  --ok:#4cc083; --warn:#e0a526; --crit:#f0645a; --info:#6ea4e6; --stale:#6c7b82;
+  --air:#6ea4e6; --fuel:#e89a50; --gas:#e57f70; --shaft:#8fa1a9; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;margin:0;
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--muted);font-size:12.5px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
+select,input,textarea,button{font:inherit;color:var(--ink)}
+select,input[type=number],input[type=text],textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;min-width:0}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--crit)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:0 6px 6px 0}.seg button:last-child{border-radius:6px 0 0 6px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.canvas{align-self:start;background:var(--canvas);border:1px solid var(--line);border-radius:10px;overflow:auto;direction:ltr}
+.canvas svg{display:block;width:100%;min-width:640px;height:auto;touch-action:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{font-size:15px;margin:0}
+.panel h3{font-size:12px;margin:0;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-flex;gap:5px;align-items:center;border-radius:99px;padding:1px 9px;font-size:12px;border:1px solid currentColor}
+.s-ok{color:var(--ok)}.s-warn{color:var(--warn)}.s-crit{color:var(--crit)}.s-info{color:var(--info)}.s-stale{color:var(--stale)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+td,th{padding:4px 4px;text-align:start;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--muted);font-size:11.5px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;direction:ltr;text-align:end}
+td input[type=number]{width:64px;padding:2px 4px;font-family:var(--mono)}
+.diag{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.diag b{font-weight:700}.diag code,.code{font-family:var(--mono);font-size:12px}
+.empty{color:var(--muted);font-size:12.5px}
+.val{display:flex;gap:10px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+textarea{width:100%;min-height:200px;font-family:var(--mono);font-size:11.5px;direction:ltr}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.leg i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-inline-end:5px}
+/* svg */
+.nd{cursor:pointer}.nd.edit{cursor:move}
+.nd .sym{fill:var(--canvas);stroke:var(--ink);stroke-width:2}
+.nd.sel .sym{stroke-width:3.5}
+.nd .lbl{font:500 13px var(--font);fill:var(--ink)}
+.nd .kv{font:500 17px var(--mono);fill:var(--ink)}
+.nd .ku{font:400 11px var(--mono);fill:var(--muted)}
+.st-ok .ring{stroke:var(--ok)}.st-warn .ring{stroke:var(--warn)}.st-crit .ring{stroke:var(--crit)}.st-stale .ring{stroke:var(--stale)}
+.ring{fill:none;stroke-width:3;stroke-dasharray:none}
+.st-warn .ring{stroke-dasharray:10 4}.st-crit .ring{stroke-dasharray:3 3}
+.dim{opacity:.3}
+.bd rect{stroke:currentColor;fill:var(--canvas);stroke-width:1.5}.bd text{font:500 11px var(--mono);fill:currentColor}
+.sl{font:400 11.5px var(--mono);fill:var(--ink)}
+.sl-bg{fill:var(--canvas);opacity:.88}
+@media(prefers-reduced-motion:no-preference){.flow{animation:dash 1.2s linear infinite}}
+@keyframes dash{to{stroke-dashoffset:-20}}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.tools input[type=range]{flex:1 1 220px;min-width:160px;direction:ltr}
+.tools details{flex:1 1 100%}
+.tools textarea{width:100%;min-height:60px;font-family:var(--mono);font-size:12px;direction:ltr}
+.cmp{width:100%;font-size:12.5px}.cmp td,.cmp th{padding:3px 6px}.cmp .better{color:var(--ok)}.cmp .worse{color:var(--crit)}
+.pbmsg{font-size:12px;color:var(--muted)}
+.wnum{width:100px;direction:ltr}
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <div>
+      <h1 id="h1">PFD</h1>
+      <p class="sub">نمونه تعاملی مرحلهٔ ۱ تا ۳. قالب‌ها فقط‌خواندنی‌اند و ویرایش روی نسخهٔ کاربر (در همین مرورگر) ذخیره می‌شود. داده‌ها شبیه‌سازی شده‌اند و آستانه‌ها نمونه‌اند.</p>
+    </div>
+    <div class="ctl">
+      <label class="f" for="tpl">قالب واحد
+        <select id="tpl"></select></label>
+      <div class="f">تاریخچه
+        <div class="seg"><button id="undo" disabled>واگرد</button><button id="redo" disabled>ازنو</button></div></div>
+      <label class="f" for="scen">سناریوی شبیه‌ساز
+        <select id="scen"></select></label>
+      <div class="f">لایه
+        <div class="seg" id="layers">
+          <button data-l="energy" class="on">انرژی</button><button data-l="emissions">انتشار</button><button data-l="water">آب</button>
+        </div></div>
+      <div class="f">حالت
+        <div class="seg" id="modes">
+          <button data-m="view" class="on">مشاهده</button><button data-m="edit">ویرایش</button>
+        </div></div>
+    </div>
+  </div>
+
+  <div class="tools" id="tools">
+    <div class="f">پخش تاریخی
+      <div class="seg"><button id="pbopen">باز کردن</button><button id="pblive" disabled>بازگشت به زنده</button></div></div>
+    <label class="f" for="pbsrc">منبع
+      <select id="pbsrc"><option value="sample">روز نمونهٔ شبیه‌سازی‌شده (۲۸۸ نمونه، ۵ دقیقه)</option><option value="live">ضبط زندهٔ همین صفحه</option><option value="csv">داده بارگذاری‌شده (CSV)</option></select></label>
+    <div class="f">پخش<div class="seg"><button id="pbplay" disabled>▶</button></div></div>
+    <label class="f" for="pbspd">سرعت<select id="pbspd"><option value="1">۱×</option><option value="4">۴×</option><option value="16">۱۶×</option></select></label>
+    <input type="range" id="pbpos" min="0" max="0" value="0" disabled aria-label="موقعیت زمانی">
+    <span class="pbmsg" id="pblab">زنده</span>
+    <div class="f">مقایسه قبل/بعد
+      <div class="seg"><button id="cmpA">ثبت «قبل»</button><button id="cmpB">ثبت «بعد»</button><button id="cmpX">پاک</button></div></div>
+    <details id="csvbox"><summary>بارگذاری داده تاریخی (CSV)</summary>
+      <p class="pbmsg">سطر اول: نام تگ‌ها (مثل T_amb, P_gen, eta_c, HR). ستون اول زمان. تگ‌های ناشناخته نادیده گرفته می‌شوند و تگ‌های غایب روی مقدار اسمی می‌مانند.</p>
+      <textarea id="csvtxt" spellcheck="false" aria-label="CSV تاریخی"></textarea><div class="seg"><button id="csvgo">بارگذاری و پخش</button></div> <span class="pbmsg" id="csvmsg"></span></details>
+    <div id="cmpout" style="flex:1 1 100%"></div>
+  </div>
+  <div class="main">
+    <div class="canvas"><svg id="svg" viewBox="0 0 880 520" role="img" aria-label="نمودار فرایندی توربین گازی"></svg></div>
+    <aside class="panel" id="panel"></aside>
+  </div>
+
+  <div class="leg">
+    <span><i style="border-color:var(--air)"></i>هوا</span>
+    <span><i style="border-color:var(--fuel)"></i>سوخت</span>
+    <span><i style="border-color:var(--gas)"></i>گاز داغ و دودکش</span>
+    <span><i style="border-color:var(--shaft)"></i>شفت و توان</span>
+    <span class="s-ok">● عادی (خط ممتد)</span><span class="s-warn">● هشدار (خط‌چین)</span><span class="s-crit">● بحرانی (نقطه‌چین)</span>
+  </div>
+  <div class="strip" id="strip" aria-live="polite"></div>
+</div>
+
+<script>
+/* ---------- Tag catalogue (mirrors powerplant/variables.py naming idea; demo subset) ---------- */
+const CAT={
+  T_amb:{l:'دمای هوای ورودی',u:'°C',nom:25,amp:.5,d:1},
+  dp_filter:{l:'افت فشار فیلتر',u:'mbar',nom:8,amp:.25,d:1},
+  PR:{l:'نسبت فشار کمپرسور',u:'',nom:15.2,amp:.03,d:2},
+  eta_c:{l:'بازده ایزنتروپیک کمپرسور',u:'%',nom:86,amp:.12,d:1},
+  T_cd:{l:'دمای تخلیه کمپرسور',u:'°C',nom:395,amp:1,d:0},
+  m_fuel:{l:'دبی سوخت',u:'kg/s',d:2,derived:1},
+  T_exh:{l:'دمای اگزوز',u:'°C',nom:560,amp:1.5,d:0},
+  P_gen:{l:'توان خروجی ژنراتور',u:'MW',nom:105,amp:.15,d:1},
+  HR:{l:'نرخ حرارت',u:'kJ/kWh',nom:10100,amp:25,d:0},
+  eta_th:{l:'بازده حرارتی',u:'%',d:1,derived:1},
+  NOx:{l:'NOx (مرجع)',u:'mg/Nm³',nom:25,amp:.6,d:0},
+  CO2:{l:'نرخ CO₂',u:'t/h',d:1,derived:1},
+  P_main:{l:'فشار بخار اصلی',u:'bar',nom:90,amp:.3,d:1},
+  T_main:{l:'دمای بخار اصلی',u:'°C',nom:520,amp:1,d:0},
+  m_steam:{l:'دبی بخار اصلی',u:'t/h',nom:280,amp:1.2,d:0},
+  P_st:{l:'توان توربین بخار',u:'MW',nom:82,amp:.15,d:1},
+  P_st_cc:{l:'توان توربین بخار (سیکل ترکیبی)',u:'MW',nom:55,amp:.1,d:1},
+  eta_is_st:{l:'بازده ایزنتروپیک توربین بخار',u:'%',nom:84,amp:.15,d:1},
+  P_cond:{l:'فشار مطلق کندانسور',u:'kPa',nom:7,amp:.1,d:1},
+  eta_b:{l:'بازده دیگ',u:'%',nom:91,amp:.1,d:1},
+  T_flue:{l:'دمای دودکش دیگ',u:'°C',nom:135,amp:1,d:0},
+  m_fuel_b:{l:'دبی سوخت دیگ',u:'kg/s',nom:6.9,amp:.02,d:2},
+  CO2_b:{l:'نرخ CO₂ دیگ',u:'t/h',d:1,derived:1},
+  T_hrsg_out:{l:'دمای خروجی HRSG',u:'°C',nom:105,amp:.6,d:0},
+  pinch:{l:'Pinch HRSG',u:'°C',nom:12,amp:.2,d:1},
+  eta_cc:{l:'بازده سیکل ترکیبی',u:'%',d:1,derived:1}
+};
+const SCEN={
+  normal:{l:'عادی',dl:{}},
+  fouling:{l:'آلودگی کمپرسور',dl:{eta_c:-4.5,PR:-.9,T_cd:12,P_gen:-4.2,HR:380,T_exh:8}},
+  filter:{l:'گرفتگی فیلتر ورودی',dl:{dp_filter:12,P_gen:-1.8,HR:120}},
+  hot:{l:'روز گرم (اثر محیطی)',dl:{T_amb:17,P_gen:-8.5,HR:260,T_exh:18,PR:-.5,NOx:6}},
+  exhaust:{l:'دمای اگزوز بالا',dl:{T_exh:48,NOx:9,HR:50}},
+  condenser:{l:'خلأ ضعیف کندانسور',dl:{P_cond:8,P_st:-4.5,P_st_cc:-3}},
+  boiler:{l:'افت بازیافت حرارت (دیگ و HRSG)',dl:{eta_b:-3.6,T_flue:45,m_fuel_b:.3,T_hrsg_out:28,pinch:6,P_st_cc:-2}},
+  stdeg:{l:'افت بازده توربین بخار',dl:{eta_is_st:-5,P_st:-4,P_st_cc:-3.4}}
+};
+/* Diagnosis rules: demo codes, same shape as module output (code, title, evidence, action, controllable). */
+const DIAG=[
+  {code:'GT-S01',node:'comp',title:'افت بازده کمپرسور (آلودگی)',ctrl:true,when:v=>v.eta_c<84,ev:v=>`η_c=${v.eta_c.toFixed(1)}٪ ، PR=${v.PR.toFixed(2)}`,act:'شست‌وشوی آنلاین یا آفلاین کمپرسور و بررسی فیلتر'},
+  {code:'GT-S02',node:'filter',title:'افت فشار بالای فیلتر هوا',ctrl:true,when:v=>v.dp_filter>12,ev:v=>`ΔP=${v.dp_filter.toFixed(1)} mbar`,act:'تعویض یا تمیزکاری فیلترها'},
+  {code:'GT-S03',node:'turb',title:'دمای اگزوز بالاتر از مرجع',ctrl:true,when:v=>v.T_exh>580,ev:v=>`T_exh=${v.T_exh.toFixed(0)} °C`,act:'بررسی سیستم احتراق و کنترل دما'},
+  {code:'GT-E01',node:'filter',title:'اثر دمای محیط (غیرقابل کنترل)',ctrl:false,when:v=>v.T_amb>35,ev:v=>`T_amb=${v.T_amb.toFixed(1)} °C`,act:'خنک‌سازی هوای ورودی (فوگ یا مدیا) را ارزیابی کنید'},
+  {code:'GT-S04',node:'comb',title:'نرخ حرارت بالاتر از مرجع',ctrl:true,when:v=>v.HR>10400,ev:v=>`HR=${v.HR.toFixed(0)} kJ/kWh`,act:'ابتدا علل کمپرسور، فیلتر و اگزوز را بررسی کنید'},
+  {code:'ST-S01',node:'cond',title:'خلأ ضعیف کندانسور',ctrl:true,when:v=>v.P_cond>10,ev:v=>`P_cond=${v.P_cond.toFixed(1)} kPa`,act:'بررسی نشت هوا، آلودگی لوله‌ها و ظرفیت برج خنک‌کن'},
+  {code:'ST-S02',node:'boiler',title:'بازده دیگ پایین‌تر از مرجع',ctrl:true,when:v=>v.eta_b<88,ev:v=>`η_b=${v.eta_b.toFixed(1)}٪ ، T_flue=${v.T_flue.toFixed(0)} °C`,act:'بررسی اکسیژن اضافی، دوده‌روبی و پیش‌گرمکن هوا'},
+  {code:'ST-S03',node:'st',title:'افت بازده ایزنتروپیک توربین بخار',ctrl:true,when:v=>v.eta_is_st<80,ev:v=>`η_is=${v.eta_is_st.toFixed(1)}٪`,act:'بازرسی پره‌ها و آب‌بندی‌ها در توقف بعدی'},
+  {code:'HR-S01',node:'hrsg',title:'دمای خروجی HRSG بالا',ctrl:true,when:v=>v.T_hrsg_out>125,ev:v=>`T_out=${v.T_hrsg_out.toFixed(0)} °C ، Pinch=${v.pinch.toFixed(1)}`,act:'بررسی آلودگی سطوح حرارتی و دبی آب تغذیه'}
+];
+const SYMS=['filter','compressor','combustor','turbine','generator','stack','source','boiler','condenser','pump','tower','hrsg','box'];
+
+/* ---------- Default PFD template (data, not code) ---------- */
+const DEFAULT_PFD={
+  schema:'ppee.pfd/0.1',unit:'GT',name:'توربین گازی تک‌شفته',
+  nodes:[
+    {id:'filter',type:'filter',label:'فیلتر هوا',x:40,y:190,w:90,h:90,key:{energy:'dp_filter',emissions:null},
+      bind:[{tag:'T_amb',energy:1},{tag:'dp_filter',dir:'hi',warn:12,crit:18}]},
+    {id:'comp',type:'compressor',label:'کمپرسور',x:190,y:180,w:130,h:110,key:{energy:'eta_c',emissions:null},
+      bind:[{tag:'eta_c',dir:'lo',warn:84,crit:82},{tag:'PR',dir:'lo',warn:14.6,crit:14.2},{tag:'T_cd'}]},
+    {id:'comb',type:'combustor',label:'محفظه احتراق',x:380,y:195,w:120,h:80,key:{energy:'HR',emissions:'NOx'},
+      bind:[{tag:'HR',dir:'hi',warn:10400,crit:10800},{tag:'eta_th'},{tag:'m_fuel'},{tag:'NOx',dir:'hi',warn:35,crit:45}]},
+    {id:'turb',type:'turbine',label:'توربین',x:560,y:180,w:130,h:110,key:{energy:'T_exh',emissions:null},
+      bind:[{tag:'T_exh',dir:'hi',warn:580,crit:600}]},
+    {id:'stack',type:'stack',label:'دودکش',x:760,y:170,w:80,h:130,key:{energy:null,emissions:'NOx'},
+      bind:[{tag:'NOx',dir:'hi',warn:35,crit:45},{tag:'CO2'}]},
+    {id:'fuel',type:'source',label:'گاز سوخت',x:380,y:60,w:120,h:56,key:{energy:'m_fuel',emissions:'CO2'},bind:[{tag:'m_fuel'},{tag:'CO2'}]},
+    {id:'gen',type:'generator',label:'ژنراتور',x:375,y:385,w:130,h:90,key:{energy:'P_gen',emissions:null},
+      bind:[{tag:'P_gen',dir:'lo',warn:100,crit:95}]}
+  ],
+  streams:[
+    {id:'s1',from:'filter',to:'comp',type:'air',label:'هوا',tag:'T_amb'},
+    {id:'s2',from:'comp',to:'comb',type:'air',label:'هوای فشرده',tag:'T_cd'},
+    {id:'s3',from:'fuel',to:'comb',fs:'b',ts:'t',type:'fuel',label:'سوخت',tag:'m_fuel'},
+    {id:'s4',from:'comb',to:'turb',type:'gas',label:'گاز داغ'},
+    {id:'s5',from:'turb',to:'stack',type:'gas',label:'اگزوز',tag:'T_exh'},
+    {id:'s6',from:'comp',to:'gen',fs:'b',ts:'l',type:'shaft',label:'شفت'},
+    {id:'s7',from:'turb',to:'gen',fs:'b',ts:'r',type:'shaft',label:'شفت'}
+  ]
+};
+
+
+const TEMPLATES={gt:DEFAULT_PFD,
+st:{schema:'ppee.pfd/0.1',unit:'ST',name:'نیروگاه بخار',
+ nodes:[
+  {id:'fuel',type:'source',label:'سوخت',x:30,y:40,w:90,h:50,key:{energy:'m_fuel_b',emissions:'CO2_b'},bind:[{tag:'m_fuel_b'},{tag:'CO2_b'}]},
+  {id:'stack',type:'stack',label:'دودکش',x:200,y:40,w:60,h:90,key:{energy:'T_flue',emissions:'CO2_b'},bind:[{tag:'T_flue'},{tag:'CO2_b'}]},
+  {id:'boiler',type:'boiler',label:'دیگ بخار',x:40,y:160,w:110,h:130,key:{energy:'eta_b',emissions:null},bind:[{tag:'eta_b',dir:'lo',warn:88,crit:86},{tag:'T_flue',dir:'hi',warn:160,crit:185},{tag:'m_fuel_b'}]},
+  {id:'st',type:'turbine',label:'توربین بخار',x:230,y:170,w:130,h:110,key:{energy:'eta_is_st',emissions:null},bind:[{tag:'eta_is_st',dir:'lo',warn:80,crit:77},{tag:'m_steam'},{tag:'P_main'},{tag:'T_main'}]},
+  {id:'gen',type:'generator',label:'ژنراتور',x:420,y:185,w:90,h:80,key:{energy:'P_st',emissions:null},bind:[{tag:'P_st',dir:'lo',warn:76,crit:72}]},
+  {id:'cond',type:'condenser',label:'کندانسور',x:250,y:380,w:110,h:70,key:{energy:'P_cond',emissions:null},bind:[{tag:'P_cond',dir:'hi',warn:10,crit:14}]},
+  {id:'pump',type:'pump',label:'پمپ',x:130,y:390,w:50,h:50,key:{energy:null,emissions:null},bind:[]},
+  {id:'tower',type:'tower',label:'برج خنک‌کن',x:480,y:370,w:100,h:90,key:{energy:null,emissions:null},bind:[]}
+ ],
+ streams:[
+  {id:'s1',from:'fuel',to:'boiler',fs:'b',ts:'t',to_off:-.4,type:'fuel',label:'سوخت',tag:'m_fuel_b'},
+  {id:'s2',from:'boiler',to:'stack',fs:'t',ts:'l',fo:.7,type:'gas',label:'',tag:'T_flue'},
+  {id:'s3',from:'boiler',to:'st',type:'gas',label:'بخار',tag:'m_steam'},
+  {id:'s4',from:'st',to:'gen',type:'shaft',label:'شفت'},
+  {id:'s5',from:'st',to:'cond',fs:'b',ts:'t',type:'air',label:'خروجی',tag:'P_cond'},
+  {id:'s6',from:'cond',to:'pump',type:'air',label:''},
+  {id:'s7',from:'pump',to:'boiler',fs:'l',ts:'b',type:'air',label:''},
+  {id:'s8',from:'cond',to:'tower',type:'air',label:'آب خنک‌کن'}
+ ]},
+cc:{schema:'ppee.pfd/0.1',unit:'CC',name:'سیکل ترکیبی',
+ nodes:[
+  {id:'fuel',type:'source',label:'سوخت',x:170,y:25,w:90,h:40,key:{energy:'m_fuel',emissions:'CO2'},bind:[{tag:'m_fuel'},{tag:'CO2'}]},
+  {id:'comp',type:'compressor',label:'کمپرسور',x:30,y:100,w:100,h:80,key:{energy:'eta_c',emissions:null},bind:[{tag:'eta_c',dir:'lo',warn:84,crit:82},{tag:'PR',dir:'lo',warn:14.6,crit:14.2}]},
+  {id:'comb',type:'combustor',label:'احتراق',x:170,y:105,w:90,h:70,key:{energy:'HR',emissions:'NOx'},bind:[{tag:'HR',dir:'hi',warn:10400,crit:10800},{tag:'NOx',dir:'hi',warn:35,crit:45},{tag:'m_fuel'}]},
+  {id:'turb',type:'turbine',label:'توربین گاز',x:300,y:100,w:100,h:80,key:{energy:'T_exh',emissions:null},bind:[{tag:'T_exh',dir:'hi',warn:580,crit:600}]},
+  {id:'gen',type:'generator',label:'ژنراتور GT',x:170,y:250,w:100,h:80,key:{energy:'P_gen',emissions:null},bind:[{tag:'P_gen',dir:'lo',warn:100,crit:95}]},
+  {id:'hrsg',type:'hrsg',label:'HRSG',x:450,y:70,w:130,h:140,key:{energy:'T_hrsg_out',emissions:null},bind:[{tag:'T_hrsg_out',dir:'hi',warn:125,crit:140},{tag:'pinch',dir:'hi',warn:16,crit:20}]},
+  {id:'stack',type:'stack',label:'دودکش',x:630,y:65,w:70,h:150,key:{energy:'T_hrsg_out',emissions:'NOx'},bind:[{tag:'T_hrsg_out'},{tag:'NOx',dir:'hi',warn:35,crit:45},{tag:'CO2'}]},
+  {id:'st',type:'turbine',label:'توربین بخار',x:450,y:370,w:110,h:80,key:{energy:'eta_is_st',emissions:null},bind:[{tag:'eta_is_st',dir:'lo',warn:80,crit:77},{tag:'eta_cc'}]},
+  {id:'genst',type:'generator',label:'ژنراتور ST',x:300,y:375,w:90,h:70,key:{energy:'P_st_cc',emissions:null},bind:[{tag:'P_st_cc',dir:'lo',warn:50,crit:46}]},
+  {id:'cond',type:'condenser',label:'کندانسور',x:640,y:380,w:100,h:60,key:{energy:'P_cond',emissions:null},bind:[{tag:'P_cond',dir:'hi',warn:10,crit:14}]}
+ ],
+ streams:[
+  {id:'s1',from:'fuel',to:'comb',fs:'b',ts:'t',type:'fuel',label:''},
+  {id:'s2',from:'comp',to:'comb',type:'air',label:'',},
+  {id:'s3',from:'comb',to:'turb',type:'gas',label:''},
+  {id:'s4',from:'comp',to:'gen',fs:'b',ts:'l',type:'shaft',label:''},
+  {id:'s5',from:'turb',to:'gen',fs:'b',ts:'r',type:'shaft',label:''},
+  {id:'s6',from:'turb',to:'hrsg',type:'gas',label:'اگزوز',tag:'T_exh'},
+  {id:'s7',from:'hrsg',to:'stack',type:'gas',label:'',tag:'T_hrsg_out'},
+  {id:'s8',from:'hrsg',to:'st',fs:'b',ts:'t',fo:.6,to_off:.6,m:290,type:'air',label:''},
+  {id:'s9',from:'st',to:'genst',fs:'l',ts:'r',type:'shaft',label:''},
+  {id:'s10',from:'st',to:'cond',type:'air',label:''},
+  {id:'s11',from:'cond',to:'hrsg',fs:'t',ts:'b',to_off:-.6,m:330,type:'air',label:'میعانات'}
+ ]}};
+const TPL_NAMES={gt:'توربین گازی',st:'نیروگاه بخار',cc:'سیکل ترکیبی'};
+let tpl='gt';
+function loadUser(){try{const x=localStorage.getItem('pfd_user_'+tpl);if(x){const p=JSON.parse(x);if(p&&p.nodes&&p.streams)return p}}catch(e){}return clone(TEMPLATES[tpl])}
+/* ---------- State ---------- */
+let pfd=loadUser(),scen='normal',layer='energy',mode='view',sel='comp',selS=null;
+const cur={},hist={};
+const noise=()=>(Math.random()-.5)*2;
+function clone(o){return JSON.parse(JSON.stringify(o))}
+for(const t in CAT){if(!CAT[t].derived){cur[t]=CAT[t].nom;hist[t]=[]}}
+function derive(){
+  cur.eta_th=3600/cur.HR*100;
+  cur.m_fuel=cur.P_gen*1000*cur.HR/3600/47000; /* LHV 47 MJ/kg assumed (demo) */
+  cur.CO2=cur.m_fuel*2.75*3.6;                  /* 2.75 kgCO2/kg assumed (demo) */
+  cur.CO2_b=cur.m_fuel_b*2.75*3.6;
+  cur.eta_cc=(cur.P_gen+cur.P_st_cc)*1000/(cur.m_fuel*47000)*100;
+}
+function tick(){
+  const d=SCEN[scen].dl,ph=Date.now()/4000;
+  for(const t in CAT){const c=CAT[t];if(c.derived)continue;
+    const tg=c.nom+(d[t]||0)+Math.sin(ph+t.length)*c.amp;
+    cur[t]+= (tg-cur[t])*.25+noise()*c.amp*.4;}
+  derive();
+  for(const t in CAT){(hist[t]=hist[t]||[]).push(cur[t]);if(hist[t].length>60)hist[t].shift()}
+}
+const fmt=(t,v)=>v==null?'—':v.toFixed(CAT[t]?CAT[t].d:1);
+function bstat(b){
+  if(!b.dir)return 'ok';const v=cur[b.tag];if(v==null)return 'stale';
+  const hi=b.dir==='hi';
+  if(b.crit!=null&&(hi?v>=b.crit:v<=b.crit))return 'crit';
+  if(b.warn!=null&&(hi?v>=b.warn:v<=b.warn))return 'warn';
+  return 'ok';
+}
+const RANK={ok:0,warn:1,crit:2};
+function nstat(n){let s='ok';for(const b of n.bind||[]){const x=bstat(b);if(RANK[x]>RANK[s])s=x}return s}
+function diags(){return DIAG.filter(r=>pfd.nodes.some(n=>n.id===r.node)&&r.when(cur))}
+const STL={ok:'عادی',warn:'هشدار',crit:'بحرانی',stale:'بدون داده'};
+
+/* ---------- Geometry ---------- */
+const byId=id=>pfd.nodes.find(n=>n.id===id);
+function port(n,side,off){
+  off=off||0;
+  switch(side){case 'l':return[n.x,n.y+n.h/2+off*n.h/2];case 't':return[n.x+n.w/2+off*n.w/2,n.y];case 'b':return[n.x+n.w/2+off*n.w/2,n.y+n.h];default:return[n.x+n.w,n.y+n.h/2+off*n.h/2]}
+}
+function route(a,b,s){
+  const fs=s.fs||'r',ts=s.ts||'l',p=port(a,fs,s.fo),q=port(b,ts,s.to_off),hz=k=>k==='l'||k==='r';
+  if(hz(fs)&&hz(ts)){if(Math.abs(p[1]-q[1])<2)return[p,q];const mx=s.m!=null?s.m:(p[0]+q[0])/2;return[p,[mx,p[1]],[mx,q[1]],q]}
+  if(!hz(fs)&&!hz(ts)){if(Math.abs(p[0]-q[0])<2)return[p,q];const my=s.m!=null?s.m:(p[1]+q[1])/2;return[p,[p[0],my],[q[0],my],q]}
+  if(!hz(fs)&&hz(ts))return[p,[p[0],q[1]],q];
+  return[p,[q[0],p[1]],q];
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Symbols ---------- */
+function symbol(n){
+  const {x,y,w,h}=n,cx=x+w/2,cy=y+h/2;
+  switch(n.type){
+    case 'compressor':return `<polygon class="sym" points="${x},${y} ${x+w},${y+h*.25} ${x+w},${y+h*.75} ${x},${y+h}"/>`;
+    case 'turbine':return `<polygon class="sym" points="${x},${y+h*.25} ${x+w},${y} ${x+w},${y+h} ${x},${y+h*.75}"/>`;
+    case 'combustor':return `<rect class="sym" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}"/>`;
+    case 'generator':return `<circle class="sym" cx="${cx}" cy="${cy}" r="${Math.min(w,h)/2}"/><text x="${cx}" y="${y+h-6}" text-anchor="middle" class="ku">G</text>`;
+    case 'filter':return `<rect class="sym" x="${x}" y="${y}" width="${w}" height="${h}"/><path d="M${x} ${y+h} L${x+w} ${y} M${x} ${y+h*.5} L${x+w*.5} ${y} M${x+w*.5} ${y+h} L${x+w} ${y+h*.5}" stroke="var(--line)" stroke-width="1.5" fill="none"/>`;
+    case 'stack':return `<polygon class="sym" points="${x+w*.2},${y+h} ${x+w*.35},${y} ${x+w*.65},${y} ${x+w*.8},${y+h}"/>`;
+    case 'source':return `<polygon class="sym" points="${x},${y} ${cx},${cy} ${x},${y+h} ${x+w},${y+h} ${cx},${cy} ${x+w},${y}"/>`;
+    case 'boiler':return `<rect class="sym" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><path d="M${x+w*.2} ${y+h*.9} q${w*.1} -${h*.3} ${w*.2} 0 t${w*.2} 0 t${w*.2} 0" fill="none" stroke="var(--fuel)" stroke-width="2"/>`;
+    case 'condenser':return `<rect class="sym" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><path d="M${x+8} ${y+h*.7} H${x+w-8} M${x+8} ${y+h*.85} H${x+w-8}" stroke="var(--air)" stroke-width="2"/>`;
+    case 'pump':return `<circle class="sym" cx="${cx}" cy="${cy}" r="${Math.min(w,h)/2}"/><path d="M${cx-10} ${cy-10} L${cx+12} ${cy} L${cx-10} ${cy+10}z" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    case 'tower':return `<polygon class="sym" points="${x},${y+h} ${x+w*.2},${y+h*.5} ${x+w*.1},${y} ${x+w*.9},${y} ${x+w*.8},${y+h*.5} ${x+w},${y+h}"/>`;
+    case 'hrsg':return `<rect class="sym" x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/><path d="M${x+10} ${y+h*.25} h${w-20} M${x+10} ${y+h*.45} h${w-20} M${x+10} ${y+h*.65} h${w-20} M${x+10} ${y+h*.85} h${w-20}" stroke="var(--line)" stroke-width="2"/>`;
+    default:return `<rect class="sym" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+  }
+}
+
+/* ---------- Render ---------- */
+const svg=document.getElementById('svg');
+function render(){
+  if(layer==='water'){svg.innerHTML=waterSvg();document.getElementById('h1').textContent='PFD · بالانس آب';return}
+  let o=`<defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern>
+    ${['air','fuel','gas'].map(t=>`<marker id="a-${t}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--${t})"/></marker>`).join('')}
+  </defs><rect width="880" height="520" fill="url(#g)"/>`;
+  /* streams */
+  for(const s of pfd.streams){
+    const a=byId(s.from),b=byId(s.to);if(!a||!b)continue;
+    const pts=route(a,b,s),col=`var(--${s.type in {air:1,fuel:1,gas:1}?s.type:'shaft'})`;
+    const d=pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');
+    const shaft=s.type==='shaft';
+    if(selS===s.id)o+=`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="13" opacity=".25"/>`;
+    o+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${shaft?5:3}" ${shaft?'':`marker-end="url(#a-${s.type in {air:1,fuel:1,gas:1}?s.type:'air'})" stroke-dasharray="10 5" class="flow"`}/>`;
+    if(mode==='edit')o+=`<path data-sid="${esc(s.id)}" d="${d}" fill="none" stroke="transparent" stroke-width="16" style="cursor:pointer"/>`;
+    const lab=[s.label,s.tag&&CAT[s.tag]&&layer==='energy'?`${fmt(s.tag,cur[s.tag])} ${CAT[s.tag].u}`:''].filter(Boolean).join(' ');
+    if(lab){const i=Math.floor((pts.length-1)/2),m=[(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2],wd=lab.length*6.1+10;
+      o+=`<rect class="sl-bg" x="${m[0]-wd/2}" y="${m[1]-22}" width="${wd}" height="17" rx="3"/><text class="sl" x="${m[0]}" y="${m[1]-9}" text-anchor="middle">${esc(lab)}</text>`}
+  }
+  /* nodes */
+  const dg=diags();
+  for(const n of pfd.nodes){
+    const st=nstat(n),k=n.key&&n.key[layer],has=!!k;
+    const cx=n.x+n.w/2,cy=n.y+n.h/2;
+    o+=`<g class="nd st-${st} ${mode==='edit'?'edit':''} ${n.id===sel?'sel':''} ${layer==='emissions'&&!has?'dim':''}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)} ${STL[st]}">`;
+    o+=symbol(n);
+    o+=`<rect class="ring" x="${n.x-6}" y="${n.y-6}" width="${n.w+12}" height="${n.h+12}" rx="10"/>`;
+    o+=`<text class="lbl" x="${cx}" y="${n.y-12}" text-anchor="middle">${esc(n.label)}</text>`;
+    if(has&&CAT[k]){o+=`<text class="kv" data-kv="${k}" x="${cx}" y="${cy+2}" text-anchor="middle">${fmt(k,cur[k])}</text><text class="ku" x="${cx}" y="${cy+17}" text-anchor="middle">${esc(CAT[k].u)}</text>`}
+    const mine=dg.filter(r=>r.node===n.id).slice(0,2);
+    mine.forEach((r,i)=>{const wd=60,bx=n.x,by=n.y+n.h+10+i*21,c=r.ctrl?'var(--crit)':'var(--info)';
+      o+=`<g class="bd" style="color:${c}"><rect x="${bx}" y="${by}" width="${wd}" height="18" rx="9"/><text x="${bx+wd/2}" y="${by+13}" text-anchor="middle">${r.ctrl?'▲ ':'◆ '}${r.code}</text></g>`});
+    o+=`</g>`;
+  }
+  svg.innerHTML=o;
+  document.getElementById('h1').textContent='PFD · '+(pfd.name||'');
+}
+
+/* ---------- Panel ---------- */
+const panel=document.getElementById('panel');
+const q=id=>document.getElementById(id);
+const on=(id,ev,fn)=>{const e=q(id);if(e)e.addEventListener(ev,fn)};
+const opts=(list,val,lab)=>list.map(x=>`<option value="${esc(x)}" ${x===val?'selected':''}>${esc(lab?lab(x):x)}</option>`).join('');
+const nodeOpts=v=>pfd.nodes.map(n=>`<option value="${esc(n.id)}" ${n.id===v?'selected':''}>${esc(n.label)}</option>`).join('');
+const tagOpts=v=>`<option value="">—</option>`+Object.keys(CAT).map(t=>`<option value="${t}" ${t===v?'selected':''}>${t} · ${esc(CAT[t].l)}</option>`).join('');
+function nodeView(n){
+  let h=`<div class="row" style="justify-content:space-between"><h2>${esc(n.label)}</h2><span class="pill" id="pst"></span></div>`;
+  h+=`<h3>تگ‌های متصل</h3><table><tr><th>تگ</th><th class="num">مقدار</th><th>حد هشدار / بحرانی</th></tr>`;
+  n.bind.forEach((b,i)=>{
+    const c=CAT[b.tag]||{l:b.tag,u:''};
+    h+=`<tr><td>${esc(c.l)}<br><span class="code" style="color:var(--muted)">${esc(b.tag)} ${esc(c.u)}</span></td><td class="num" data-live="${b.tag}">—</td><td>`;
+    h+=b.dir?`<div class="row" style="gap:4px"><span style="color:var(--muted)">${b.dir==='hi'?'≥':'≤'}</span><input type="number" step="any" aria-label="هشدار ${esc(b.tag)}" value="${b.warn??''}" data-i="${i}" data-f="warn"><input type="number" step="any" aria-label="بحرانی ${esc(b.tag)}" value="${b.crit??''}" data-i="${i}" data-f="crit"></div>`:'<span class="empty">بدون حد</span>';
+    h+=`</td></tr>`});
+  if(!n.bind.length)h+=`<tr><td colspan="3" class="empty">تگی متصل نیست.</td></tr>`;
+  h+=`</table><h3>روند ۶۰ نمونهٔ اخیر</h3><div id="spark"></div><h3>تشخیص‌ها</h3><div id="dg" style="display:flex;flex-direction:column;gap:6px"></div>`;
+  if(mode==='edit'){
+    const bt=n.bind.map(b=>b.tag);
+    h+=`<h3>ویرایش گره</h3><label class="f" for="elabel">برچسب<input type="text" id="elabel" value="${esc(n.label)}"></label>
+    <div class="row"><label class="f" for="etype">نماد<select id="etype">${opts(SYMS,n.type)}</select></label>
+    <label class="f" for="ew">عرض<input type="number" id="ew" min="30" max="400" step="10" value="${n.w}" style="width:70px"></label>
+    <label class="f" for="eh">ارتفاع<input type="number" id="eh" min="30" max="400" step="10" value="${n.h}" style="width:70px"></label></div>
+    <div class="row"><label class="f" for="ek1">مقدار کلیدی (انرژی)<select id="ek1"><option value="">—</option>${opts(bt,n.key&&n.key.energy)}</select></label>
+    <label class="f" for="ek2">مقدار کلیدی (انتشار)<select id="ek2"><option value="">—</option>${opts(bt,n.key&&n.key.emissions)}</select></label></div>
+    <div class="row"><label class="f" for="etag">افزودن تگ<select id="etag">${tagOpts('')}</select></label>
+    <label class="f" for="etagd">حذف تگ<select id="etagd"><option value="">—</option>${opts(bt,'')}</select></label></div>
+    <button class="danger" id="edel">حذف گره</button>`}
+  return h;
+}
+function streamEditor(s){
+  const sides=['r','l','t','b'];
+  return `<h2>جریان ${esc(s.id)}</h2>
+  <div class="row"><label class="f" for="se_label">برچسب<input type="text" id="se_label" value="${esc(s.label||'')}"></label>
+  <label class="f" for="se_type">نوع<select id="se_type">${opts(['air','fuel','gas','shaft'],s.type)}</select></label></div>
+  <label class="f" for="se_tag">تگ نمایش<select id="se_tag">${tagOpts(s.tag||'')}</select></label>
+  <div class="row"><label class="f" for="se_from">از<select id="se_from">${nodeOpts(s.from)}</select></label>
+  <label class="f" for="se_fs">سمت<select id="se_fs">${opts(sides,s.fs||'r')}</select></label>
+  <label class="f" for="se_fo">انحراف<input type="number" id="se_fo" step="0.1" min="-1" max="1" value="${s.fo||0}" style="width:64px"></label></div>
+  <div class="row"><label class="f" for="se_to">به<select id="se_to">${nodeOpts(s.to)}</select></label>
+  <label class="f" for="se_ts">سمت<select id="se_ts">${opts(sides,s.ts||'l')}</select></label>
+  <label class="f" for="se_too">انحراف<input type="number" id="se_too" step="0.1" min="-1" max="1" value="${s.to_off||0}" style="width:64px"></label></div>
+  <label class="f" for="se_m">نقطهٔ شکست مسیر (اختیاری)<input type="number" id="se_m" step="10" value="${s.m??''}" style="width:90px"></label>
+  <button class="danger" id="se_del">حذف جریان</button>`;
+}
+function editorTools(){
+  return `<h3>افزودن</h3><div class="row"><select id="nt" aria-label="نوع نماد">${opts(SYMS,'box')}</select><button id="addn">گره جدید</button></div>
+  <div class="row"><select id="sf" aria-label="مبدأ">${nodeOpts('')}</select>→<select id="st2" aria-label="مقصد">${nodeOpts('')}</select>
+  <select id="sty" aria-label="نوع جریان">${opts(['air','fuel','gas','shaft'],'air')}</select><button id="adds">جریان</button></div>
+  <details open><summary>نسخه‌ها</summary><div class="row" style="margin-top:6px"><input type="text" id="vnote" placeholder="یادداشت نسخه" aria-label="یادداشت نسخه" style="flex:1"><button id="vsave">ذخیره نسخه</button></div><div id="vlist" style="display:flex;flex-direction:column;gap:6px;margin-top:6px"></div></details>
+  <details><summary>JSON طرح</summary><textarea id="json" aria-label="JSON طرح" spellcheck="false"></textarea>
+  <div class="row"><button id="japply">اعمال JSON</button><button id="jcopy">کپی</button><button id="jreset" class="danger">بازگشت به قالب پیش‌فرض</button></div></details>`;
+}
+function renderPanel(){
+  if(layer==='water'){panel.innerHTML=waterPanel();bindWater();return}
+  const n=byId(sel),st=pfd.streams.find(x=>x.id===selS);
+  let h='';
+  if(st&&mode==='edit')h=streamEditor(st);
+  else if(n)h=nodeView(n);
+  else h=`<h2>چیزی انتخاب نشده</h2><p class="empty">روی یک تجهیز${mode==='edit'?' یا جریان':''} کلیک کنید.</p>`;
+  if(mode==='edit')h+=editorTools();
+  panel.innerHTML=h;
+  if(mode==='edit'){q('json').value=JSON.stringify(pfd,null,1);renderVers()}
+  bindPanel();liveUpdate();
+}
+function bindPanel(){
+  const n=byId(sel),st=pfd.streams.find(x=>x.id===selS);
+  panel.querySelectorAll('input[data-i]').forEach(el=>el.addEventListener('input',()=>{
+    const b=n.bind[+el.dataset.i];b[el.dataset.f]=el.value===''?null:parseFloat(el.value);persist('thr');liveUpdate();render();validate()}));
+  if(n&&mode==='edit'&&!st){
+    on('elabel','input',e=>{n.label=e.target.value;persist('lbl');render();validate()});
+    on('etype','change',e=>{n.type=e.target.value;persist();render()});
+    on('ew','change',e=>{n.w=Math.max(30,+e.target.value||n.w);persist('size');render();validate()});
+    on('eh','change',e=>{n.h=Math.max(30,+e.target.value||n.h);persist('size');render();validate()});
+    on('ek1','change',e=>{n.key=n.key||{};n.key.energy=e.target.value||null;persist();render()});
+    on('ek2','change',e=>{n.key=n.key||{};n.key.emissions=e.target.value||null;persist();render()});
+    on('etag','change',e=>{const t=e.target.value;if(t&&!n.bind.some(b=>b.tag===t)){n.bind.push({tag:t});n.key=n.key||{};if(!n.key.energy)n.key.energy=t;persist();renderPanel();render();validate()}});
+    on('etagd','change',e=>{const t=e.target.value;if(t){n.bind=n.bind.filter(b=>b.tag!==t);for(const k in n.key)if(n.key[k]===t)n.key[k]=null;persist();renderPanel();render();validate()}});
+    on('edel','click',()=>{pfd.nodes=pfd.nodes.filter(x=>x.id!==n.id);pfd.streams=pfd.streams.filter(s=>s.from!==n.id&&s.to!==n.id);sel=null;persist();renderPanel();render();validate()});
+  }
+  if(st&&mode==='edit'){
+    const U=(f)=>e=>{f(e.target.value);persist('s');render();validate()};
+    const num=v=>v===''?null:parseFloat(v);
+    on('se_label','input',U(v=>st.label=v));on('se_type','change',U(v=>st.type=v));on('se_tag','change',U(v=>{if(v)st.tag=v;else delete st.tag}));
+    on('se_from','change',U(v=>st.from=v));on('se_to','change',U(v=>st.to=v));
+    on('se_fs','change',U(v=>st.fs=v));on('se_ts','change',U(v=>st.ts=v));
+    on('se_fo','input',U(v=>st.fo=num(v)||0));on('se_too','input',U(v=>st.to_off=num(v)||0));
+    on('se_m','input',U(v=>{const x=num(v);if(x==null)delete st.m;else st.m=x}));
+    on('se_del','click',()=>{pfd.streams=pfd.streams.filter(x=>x.id!==st.id);selS=null;persist();renderPanel();render();validate()});
+  }
+  if(mode==='edit'){
+    on('addn','click',()=>{const id='n'+Date.now()%100000;pfd.nodes.push({id,type:q('nt').value,label:'گره جدید',x:40,y:40,w:100,h:70,key:{energy:null,emissions:null},bind:[]});sel=id;selS=null;persist();renderPanel();render();validate()});
+    on('adds','click',()=>{const id='s'+Date.now()%100000;pfd.streams.push({id,from:q('sf').value,to:q('st2').value,type:q('sty').value,label:''});selS=id;sel=null;persist();renderPanel();render();validate()});
+    on('japply','click',()=>{try{const p=JSON.parse(q('json').value);if(!Array.isArray(p.nodes)||!Array.isArray(p.streams))throw 0;pfd=p;sel=pfd.nodes[0]&&pfd.nodes[0].id;selS=null;persist();renderPanel();render();validate()}catch(e){setStrip([{l:'crit',m:'JSON معتبر نیست یا گره‌ها و جریان‌ها را ندارد.'}])}});
+    on('jcopy','click',async()=>{const t=q('json');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select()}});
+    on('jreset','click',()=>{pfd=clone(TEMPLATES[tpl]);sel=pfd.nodes[0].id;selS=null;persist();renderPanel();render();validate()});
+    on('vsave','click',()=>{const v=getVers();v.push({t:new Date().toISOString(),note:q('vnote').value.trim(),d:JSON.stringify(pfd)});putVers(v);renderVers()});
+    on('vlist','click',e=>{const b=e.target.closest('button');if(!b)return;const v=getVers();
+      if(b.dataset.vr!=null){pfd=JSON.parse(v[+b.dataset.vr].d);if(!byId(sel))sel=pfd.nodes[0]&&pfd.nodes[0].id;selS=null;persist('restore');renderPanel();render();validate()}
+      else if(b.dataset.vd!=null){v.splice(+b.dataset.vd,1);putVers(v);renderVers()}});
+  }
+}
+/* ---------- History (undo/redo) and versions ---------- */
+let HS=[],hp=-1,lastKey='',lastT=0,memV={};
+const snap=()=>JSON.stringify(pfd);
+function commit(key){const s=snap();if(hp>=0&&HS[hp]===s)return;const now=Date.now();
+  if(key&&key===lastKey&&now-lastT<1200&&hp===HS.length-1&&hp>0)HS[hp]=s;
+  else{HS=HS.slice(0,hp+1);HS.push(s);if(HS.length>100)HS.shift();hp=HS.length-1}
+  lastKey=key||'';lastT=now}
+function resetHist(){HS=[snap()];hp=0;lastKey='';updUndo()}
+function updUndo(){q('undo').disabled=hp<=0;q('redo').disabled=hp>=HS.length-1}
+function store(){try{localStorage.setItem('pfd_user_'+tpl,snap())}catch(e){}}
+function persist(key){store();commit(key);updUndo()}
+function undo(d){const k=hp+d;if(k<0||k>=HS.length)return;hp=k;pfd=JSON.parse(HS[hp]);if(!byId(sel))sel=null;selS=null;lastKey='';store();renderPanel();render();validate();updUndo()}
+function getVers(){if(memV[tpl])return memV[tpl];try{return JSON.parse(localStorage.getItem('pfd_ver_'+tpl)||'[]')}catch(e){return[]}}
+function putVers(v){memV[tpl]=v;try{localStorage.setItem('pfd_ver_'+tpl,JSON.stringify(v))}catch(e){}}
+function diff(a,b){const L=[],A=Object.fromEntries(a.nodes.map(n=>[n.id,n])),B=Object.fromEntries(b.nodes.map(n=>[n.id,n]));
+  for(const id in B){const y=B[id],x=A[id];if(!x){L.push(`+ گره «${y.label}»`);continue}
+    if(x.label!==y.label)L.push(`برچسب «${x.label}» ← «${y.label}»`);
+    if(x.x!==y.x||x.y!==y.y)L.push(`جابه‌جایی «${y.label}»`);
+    if(x.type!==y.type)L.push(`نماد «${y.label}»: ${x.type} ← ${y.type}`);
+    (y.bind||[]).forEach(bb=>{const ob=(x.bind||[]).find(k=>k.tag===bb.tag);
+      if(!ob)L.push(`+ تگ ${bb.tag} روی «${y.label}»`);
+      else if(ob.warn!==bb.warn||ob.crit!==bb.crit)L.push(`حد ${bb.tag} («${y.label}»): ${ob.warn}/${ob.crit} ← ${bb.warn}/${bb.crit}`)});
+    (x.bind||[]).forEach(ob=>{if(!(y.bind||[]).some(k=>k.tag===ob.tag))L.push(`− تگ ${ob.tag} از «${y.label}»`)})}
+  for(const id in A)if(!B[id])L.push(`− گره «${A[id].label}»`);
+  const sk=s=>`${s.from}→${s.to} (${s.type})`,SA=new Set(a.streams.map(sk)),SB=new Set(b.streams.map(sk));
+  SB.forEach(k=>{if(!SA.has(k))L.push('+ جریان '+k)});SA.forEach(k=>{if(!SB.has(k))L.push('− جریان '+k)});return L}
+function renderVers(){
+  const el=q('vlist');if(!el)return;const vs=getVers();
+  el.innerHTML=vs.length?vs.map((v,i)=>{const d=diff(JSON.parse(v.d),pfd);
+    return `<div class="diag"><div class="row" style="justify-content:space-between"><b>نسخه ${i+1}</b><span class="empty">${new Date(v.t).toLocaleString('fa-IR')}</span></div>
+    <div>${esc(v.note||'بدون یادداشت')}</div><div class="empty">${d.length?d.length+' تغییر تا حالا':'مطابق طرح فعلی'}</div>
+    ${d.length?`<details><summary>تفاوت‌ها</summary><ul style="margin:4px 0;padding-inline-start:18px">${d.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}
+    <div class="row"><button data-vr="${i}">بازگردانی</button><button class="danger" data-vd="${i}">حذف</button></div></div>`}).reverse().join(''):'<span class="empty">هنوز نسخه‌ای ذخیره نشده است.</span>';
+}
+function sparkSvg(tag){
+  const a=hist[tag]||[];if(a.length<2)return '';
+  let lo=Math.min(...a),hi=Math.max(...a);if(hi-lo<1e-9){hi+=1;lo-=1}
+  const W=300,H=46,pts=a.map((v,i)=>`${(i/59*W).toFixed(1)},${(H-4-(v-lo)/(hi-lo)*(H-8)).toFixed(1)}`).join(' ');
+  return `<div class="row" style="gap:8px"><span class="code" style="width:70px;color:var(--muted)">${tag}</span><svg viewBox="0 0 ${W} ${H}" style="flex:1;min-width:0;height:${H}px;direction:ltr"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="1.8"/></svg></div>`;
+}
+function liveUpdate(){
+  const n=byId(sel);if(!n)return;
+  panel.querySelectorAll('[data-live]').forEach(el=>{el.textContent=fmt(el.dataset.live,cur[el.dataset.live])});
+  const st=nstat(n),p=document.getElementById('pst');
+  if(p){p.className='pill s-'+st;p.textContent='● '+STL[st]}
+  const sp=document.getElementById('spark');if(sp)sp.innerHTML=n.bind.slice(0,3).map(b=>sparkSvg(b.tag)).join('');
+  const dg=document.getElementById('dg');
+  if(dg){const l=diags().filter(r=>r.node===n.id);
+    dg.innerHTML=l.length?l.map(r=>`<div class="diag"><div><b>${esc(r.title)}</b> <code>${r.code}</code></div><div class="empty">شواهد: ${esc(r.ev(cur))}</div><div>اقدام: ${esc(r.act)}</div><div class="s-${r.ctrl?'crit':'info'}">${r.ctrl?'▲ قابل کنترل':'◆ محیطی'}</div></div>`).join(''):'<span class="empty">مورد فعالی برای این تجهیز نیست.</span>'}
+}
+
+/* ---------- Validation ---------- */
+function setStrip(list){
+  const el=document.getElementById('strip');
+  const c=list.filter(x=>x.l==='crit').length,w=list.length-c;
+  el.innerHTML=(list.length?`<div class="${c?'s-crit':'s-warn'}"><b>${c} خطا، ${w} هشدار</b></div>`:`<div class="s-ok">● اعتبارسنجی طرح: بدون خطا (${pfd.nodes.length} گره، ${pfd.streams.length} جریان)</div>`)
+    +list.map(x=>`<div class="s-${x.l}">${x.l==='crit'?'▲':'●'} ${esc(x.m)}</div>`).join('');
+}
+function validate(){
+  const L=[],ids=new Set(),N=pfd.nodes;
+  if(!N.length)L.push({l:'crit',m:'طرح هیچ گرهٔ تجهیزی ندارد'});
+  for(const n of N){
+    if(ids.has(n.id))L.push({l:'crit',m:`شناسهٔ تکراری: ${n.id}`});ids.add(n.id);
+    for(const b of n.bind||[]){
+      if(!CAT[b.tag])L.push({l:'crit',m:`تگ ${b.tag} در کاتالوگ نیست (گره «${n.label}»)`});
+      if(b.dir&&b.warn!=null&&b.crit!=null&&(b.dir==='hi'?b.warn>=b.crit:b.warn<=b.crit))L.push({l:'crit',m:`ترتیب حد هشدار و بحرانی ${b.tag} در «${n.label}» درست نیست`})}
+    for(const k in n.key||{}){const t=n.key[k];if(t&&!(n.bind||[]).some(b=>b.tag===t))L.push({l:'warn',m:`مقدار کلیدی ${t} در «${n.label}» به تگ متصل نیست`})}
+    if(!pfd.streams.some(s=>s.from===n.id||s.to===n.id))L.push({l:'warn',m:`گره «${n.label}» به هیچ جریانی وصل نیست`});
+    if(n.x<0||n.y<0||n.x+n.w>880||n.y+n.h>520)L.push({l:'warn',m:`گره «${n.label}» از محدودهٔ بوم بیرون است`})}
+  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];
+    if(a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h)L.push({l:'warn',m:`«${a.label}» و «${b.label}» هم‌پوشانی دارند`})}
+  const seen=new Set();
+  for(const s of pfd.streams){
+    if(!ids.has(s.from)||!ids.has(s.to))L.push({l:'crit',m:`جریان ${s.id} به گرهٔ ناموجود اشاره می‌کند`});
+    if(s.from===s.to)L.push({l:'crit',m:`جریان ${s.id} حلقهٔ خودی است`});
+    if(s.tag&&!CAT[s.tag])L.push({l:'crit',m:`تگ ${s.tag} در جریان ${s.id} در کاتالوگ نیست`});
+    const k=`${s.from}|${s.to}|${s.fs||'r'}|${s.ts||'l'}`;if(seen.has(k))L.push({l:'warn',m:`جریان تکراری بین ${s.from} و ${s.to}`});seen.add(k)}
+  setStrip(L);
+}
+
+/* ---------- Interaction ---------- */
+let drag=null;
+function pt(e){const r=svg.getBoundingClientRect(),k=880/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]}
+svg.addEventListener('pointerdown',e=>{
+  const sg=e.target.closest('[data-sid]');
+  if(sg&&mode==='edit'){selS=sg.dataset.sid;sel=null;renderPanel();render();return}
+  const g=e.target.closest('.nd');if(!g)return;
+  selS=null;sel=g.dataset.id;const n=byId(sel),p=pt(e);
+  if(mode==='edit')drag={n,dx:p[0]-n.x,dy:p[1]-n.y,moved:false};
+  renderPanel();render();
+});
+window.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);
+  drag.n.x=Math.max(0,Math.min(880-drag.n.w,Math.round((p[0]-drag.dx)/10)*10));
+  drag.n.y=Math.max(40,Math.min(520-drag.n.h,Math.round((p[1]-drag.dy)/10)*10));drag.moved=true;render()});
+window.addEventListener('pointerup',()=>{if(drag&&drag.moved){persist('drag');validate()}drag=null});
+svg.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.nd')){sel=e.target.closest('.nd').dataset.id;renderPanel();render()}});
+
+const scenEl=document.getElementById('scen');
+scenEl.innerHTML=Object.keys(SCEN).map(k=>`<option value="${k}">${SCEN[k].l}</option>`).join('');
+scenEl.addEventListener('change',e=>{scen=e.target.value});
+const tplEl=document.getElementById('tpl');
+tplEl.innerHTML=Object.keys(TPL_NAMES).map(k=>`<option value="${k}">${TPL_NAMES[k]}</option>`).join('');
+tplEl.addEventListener('change',e=>{tpl=e.target.value;pfd=loadUser();sel=pfd.nodes[0]&&pfd.nodes[0].id;selS=null;resetHist();renderPanel();render();validate()});
+document.getElementById('undo').addEventListener('click',()=>undo(-1));
+document.getElementById('redo').addEventListener('click',()=>undo(1));
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){if(e.key==='z'){e.preventDefault();undo(e.shiftKey?1:-1)}else if(e.key==='y'){e.preventDefault();undo(1)}}});
+document.getElementById('layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;
+  document.querySelectorAll('#layers button').forEach(x=>x.classList.toggle('on',x===b));renderPanel();render()});
+document.getElementById('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;
+  document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));renderPanel();render()});
+
+/* ================= Phase 4 : playback, before/after, water Sankey ================= */
+const pb={src:'sample',frames:[],labels:[],i:0,active:false,playing:false,timer:null,saved:null,liveRec:[]};
+const snapCur=()=>Object.assign({},cur);
+function genDay(){
+  const save=snapCur();let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647*2-1};
+  const sched=[[0,'normal'],[60,'hot'],[120,'fouling'],[180,'filter'],[230,'normal']],c={};
+  for(const t in CAT)if(!CAT[t].derived)c[t]=CAT[t].nom;
+  const fr=[],lb=[];
+  for(let k=0;k<288;k++){
+    const sc=sched.filter(x=>x[0]<=k).pop()[1],d=SCEN[sc].dl;
+    for(const t in c){let tg=CAT[t].nom+(d[t]||0);if(t==='T_amb')tg+=3*Math.sin(k/288*6.283-1.57);c[t]+=(tg-c[t])*.15+rnd()*CAT[t].amp*.3}
+    Object.assign(cur,c);derive();fr.push(snapCur());
+    lb.push(String(Math.floor(k*5/60)).padStart(2,'0')+':'+String(k*5%60).padStart(2,'0')+' · '+SCEN[sc].l);
+  }
+  Object.assign(cur,save);return{fr,lb};
+}
+function parseCsv(txt){
+  const L=txt.trim().split(/\r?\n/).filter(x=>x.trim());if(L.length<3)throw new Error('حداقل یک سطر سرتیتر و دو سطر داده لازم است');
+  const sep=L[0].includes('\t')?'\t':L[0].includes(';')?';':',',H=L[0].split(sep).map(x=>x.trim());
+  const known=H.map((h,i)=>i>0&&CAT[h]&&!CAT[h].derived?h:null),ignored=H.filter((h,i)=>i>0&&!known[i]);
+  if(!known.some(Boolean))throw new Error('هیچ‌کدام از تگ‌ها شناخته نشد');
+  const save=snapCur(),fr=[],lb=[];
+  for(const line of L.slice(1,5001)){
+    const c=line.split(sep),base={};for(const t in CAT)if(!CAT[t].derived)base[t]=CAT[t].nom;
+    known.forEach((t,i)=>{if(t){const v=parseFloat(c[i]);if(isFinite(v))base[t]=v}});
+    Object.assign(cur,base);derive();fr.push(snapCur());lb.push((c[0]||'').trim());
+  }
+  Object.assign(cur,save);return{fr,lb,ignored,used:known.filter(Boolean)};
+}
+function pbShow(i){
+  pb.i=Math.max(0,Math.min(pb.frames.length-1,i));Object.assign(cur,pb.frames[pb.i]);
+  for(const t in CAT)hist[t]=pb.frames.slice(Math.max(0,pb.i-59),pb.i+1).map(f=>f[t]);
+  q('pbpos').value=pb.i;q('pblab').textContent=pb.labels[pb.i]||('#'+pb.i);
+  render();liveUpdate();
+}
+function pbStop(){pb.playing=false;clearInterval(pb.timer);q('pbplay').textContent='▶'}
+function pbOpen(){
+  let fr,lb;
+  if(pb.src==='sample'){const g=genDay();fr=g.fr;lb=g.lb}
+  else if(pb.src==='live'){fr=pb.liveRec.slice();lb=fr.map((_,i)=>'−'+(fr.length-1-i)+' ثانیه');if(fr.length<3){q('pblab').textContent='ضبط زنده هنوز کافی نیست';return}}
+  else{if(!pb.csv){q('csvbox').open=true;q('csvmsg').textContent='ابتدا CSV را بارگذاری کنید';return}fr=pb.csv.fr;lb=pb.csv.lb}
+  if(!pb.active)pb.saved=snapCur();
+  pb.frames=fr;pb.labels=lb;pb.active=true;
+  q('pbpos').max=fr.length-1;q('pbpos').disabled=false;q('pbplay').disabled=false;q('pblive').disabled=false;
+  pbShow(0);
+}
+function pbGoLive(){pbStop();if(pb.saved)Object.assign(cur,pb.saved);pb.active=false;q('pbpos').disabled=true;q('pbplay').disabled=true;q('pblive').disabled=true;q('pblab').textContent='زنده';render();liveUpdate()}
+function pbPlay(){
+  if(pb.playing){pbStop();return}
+  if(pb.i>=pb.frames.length-1)pbShow(0);
+  pb.playing=true;q('pbplay').textContent='⏸';
+  const sp=+q('pbspd').value;
+  pb.timer=setInterval(()=>{if(pb.i>=pb.frames.length-1){pbStop();return}pbShow(pb.i+1)},Math.max(30,250/sp));
+}
+q('pbsrc').addEventListener('change',e=>{pb.src=e.target.value;if(pb.src==='csv')q('csvbox').open=true});
+q('pbopen').addEventListener('click',()=>{pbStop();pbOpen()});
+q('pblive').addEventListener('click',pbGoLive);
+q('pbplay').addEventListener('click',pbPlay);
+q('pbspd').addEventListener('change',()=>{if(pb.playing){pbStop();pbPlay()}});
+q('pbpos').addEventListener('input',e=>{pbStop();pbShow(+e.target.value)});
+q('csvgo').addEventListener('click',()=>{try{pb.csv=parseCsv(q('csvtxt').value);q('csvmsg').textContent=`${pb.csv.fr.length} سطر · تگ‌های استفاده‌شده: ${pb.csv.used.join('، ')}${pb.csv.ignored.length?' · نادیده: '+pb.csv.ignored.join('، '):''}`;pb.src='csv';q('pbsrc').value='csv';pbStop();pbOpen()}catch(e){q('csvmsg').textContent='▲ '+e.message}});
+
+/* ---- before / after ---- */
+const GOOD={P_gen:1,eta_c:1,eta_th:1,eta_b:1,eta_is_st:1,eta_cc:1,P_st:1,P_st_cc:1,
+  HR:-1,dp_filter:-1,T_exh:-1,NOx:-1,CO2:-1,CO2_b:-1,P_cond:-1,T_flue:-1,m_fuel:-1,m_fuel_b:-1,T_hrsg_out:-1,pinch:-1};
+const cmp={A:null,B:null};
+function diagCodes(f){const save=snapCur();Object.assign(cur,f);const c=diags().map(r=>r.code);Object.assign(cur,save);return c}
+function cmpTags(){const s=new Set();for(const n of pfd.nodes){for(const b of n.bind||[])s.add(b.tag);if(n.key)for(const k in n.key)s.add(n.key[k])}for(const st of pfd.streams)if(st.tag)s.add(st.tag);return[...s].filter(t=>CAT[t])}
+function renderCmp(){
+  const el=q('cmpout');
+  if(!cmp.A&&!cmp.B){el.innerHTML='';return}
+  if(!(cmp.A&&cmp.B)){el.innerHTML=`<p class="pbmsg">«${cmp.A?'قبل':'بعد'}» ثبت شد؛ وضعیت دیگر را (با تغییر سناریو یا حرکت روی خط زمان) ثبت کنید.</p>`;return}
+  const rows=cmpTags().map(t=>{const a=cmp.A.f[t],b=cmp.B.f[t],d=b-a,pc=a?d/Math.abs(a)*100:0,g=GOOD[t];
+    const cl=!g||Math.abs(pc)<.05?'':(d*g>0?'better':'worse');
+    return `<tr><td>${esc(CAT[t].l)} <span class="pbmsg">${esc(CAT[t].u)}</span></td><td class="num">${fmt(t,a)}</td><td class="num">${fmt(t,b)}</td><td class="num ${cl}">${d>0?'+':''}${d.toFixed(CAT[t].d+1)} (${pc>0?'+':''}${pc.toFixed(1)}٪)</td></tr>`}).join('');
+  const dA=diagCodes(cmp.A.f),dB=diagCodes(cmp.B.f),gone=dA.filter(x=>!dB.includes(x)),neu=dB.filter(x=>!dA.includes(x));
+  el.innerHTML=`<table class="cmp"><tr><th>شاخص</th><th>قبل <span class="pbmsg">${esc(cmp.A.l)}</span></th><th>بعد <span class="pbmsg">${esc(cmp.B.l)}</span></th><th>تغییر</th></tr>${rows}</table>
+  <p class="pbmsg">تشخیص‌های رفع‌شده: ${gone.length?gone.join('، '):'—'} · تشخیص‌های تازه: ${neu.length?neu.join('، '):'—'}. رنگ فقط برای شاخص‌هایی است که جهت «بهتر» برایشان تعریف شده؛ این مقایسه نمایشی است و جایگزین ارزیابی راهکار (فصل ۱۰ سند) نیست.</p>`;
+}
+const curLabel=()=>pb.active?(pb.labels[pb.i]||'پخش'):'زنده · '+SCEN[scen].l;
+q('cmpA').addEventListener('click',()=>{cmp.A={f:snapCur(),l:curLabel()};renderCmp()});
+q('cmpB').addEventListener('click',()=>{cmp.B={f:snapCur(),l:curLabel()};renderCmp()});
+q('cmpX').addEventListener('click',()=>{cmp.A=cmp.B=null;renderCmp()});
+
+/* ---- water balance Sankey ---- */
+const WITEMS=[['evap','تبخیر برج','con'],['drift','دریفت برج','con'],['steam_loss','اتلاف بخار','con'],['process','مصرف فرایندی','con'],
+  ['ct_bd','بلودان برج','dis'],['boiler_bd','بلودان دیگ','dis'],['demin','دفع دمین/RO','dis'],['wash','شست‌وشو','dis'],['domestic','بهداشتی','dis'],['leak','نشت شناخته‌شده','loss']];
+const WDEF={intake:24360,p_el:30000,meter_u:2,evap:18000,drift:90,steam_loss:400,process:200,ct_bd:4500,boiler_bd:300,demin:600,wash:20,domestic:150,leak:100};
+let W=(()=>{try{const x=JSON.parse(localStorage.getItem('pfd_water')||'null');if(x&&typeof x.intake==='number')return Object.assign({},WDEF,x)}catch(e){}return Object.assign({},WDEF)})();
+const saveW=()=>{try{localStorage.setItem('pfd_water',JSON.stringify(W))}catch(e){}};
+function wcalc(){
+  const sum=WITEMS.reduce((a,[k])=>a+(+W[k]||0),0),un=W.intake-sum,pct=W.intake?un/W.intake*100:0;
+  const coc=(W.ct_bd+W.drift)>0?(W.evap+W.drift+W.ct_bd)/(W.ct_bd+W.drift):null;
+  return{sum,un,pct,coc,spec:W.p_el>0?W.intake/W.p_el:null,flag:Math.abs(pct)>2*W.meter_u};
+}
+function waterSvg(){
+  const c=wcalc(),Wd=880,H=520,top=40,bot=H-30,ph=bot-top;
+  const items=WITEMS.map(([k,l,g])=>({k,l,g,v:Math.max(0,+W[k]||0)}));
+  if(c.un>0)items.push({k:'un',l:'اندازه‌گیری‌نشده',g:'loss',v:c.un});
+  const tot=Math.max(1,items.reduce((a,x)=>a+x.v,0),W.intake),pad=4,minH=13,avail=ph-pad*(items.length-1);
+  let sc=avail/tot;for(let k=0;k<6;k++){const small=items.filter(x=>x.v*sc<minH),big=items.filter(x=>x.v*sc>=minH).reduce((a,x)=>a+x.v,0);if(!big)break;sc=(avail-small.length*minH)/big;if(sc<=0){sc=.0001;break}}
+  const GC={con:'var(--air)',dis:'var(--fuel)',loss:'var(--crit)'},GL={con:'مصرفی (تبخیر و اتلاف)',dis:'تخلیه به پساب',loss:'نشت و نامشخص'};
+  const xs=70,xm=330,xr=640,nw=14;
+  let o=`<defs><pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="var(--grid)" stroke-width="1"/></pattern></defs><rect width="${Wd}" height="${H}" fill="url(#g)"/><style>.wl{paint-order:stroke;stroke:var(--canvas);stroke-width:4px;stroke-linejoin:round}</style>`;
+  const groups=['con','dis','loss'].map(g=>({g,its:items.filter(x=>x.g===g),v:items.filter(x=>x.g===g).reduce((a,x)=>a+x.v,0)})).filter(x=>x.v>0);
+  /* left node: intake spans total */
+  const intH=Math.max(2,Math.min(ph,W.intake*sc));let yL=top+(ph-intH)/2,yi=yL,yrA=top,yG=top;
+  // right-side item positions
+  let y=top;const pos={};for(const x of items){const hh=Math.max(minH,x.v*sc);pos[x.k]={y,h:hh};y+=hh+pad}
+  // mid group positions: aligned to their first item top
+  const gpos={};for(const gr of groups){const f=pos[gr.its[0].k],l=pos[gr.its[gr.its.length-1].k];gpos[gr.g]={y:f.y,h:l.y+l.h-f.y}}
+  const link=(x0,y0,h0,x1,y1,h1,col,op)=>{const mx=(x0+x1)/2;return `<path d="M${x0} ${y0} C${mx} ${y0} ${mx} ${y1} ${x1} ${y1} L${x1} ${y1+h1} C${mx} ${y1+h1} ${mx} ${y0+h0} ${x0} ${y0+h0}Z" fill="${col}" opacity="${op}"/>`};
+  let cursor=yL;
+  for(const gr of groups){const gp=gpos[gr.g],hh=Math.max(1.5,gr.v*sc);o+=link(xs+nw,cursor,hh,xm,gp.y,gp.h,GC[gr.g],.35);cursor+=hh;
+    let yy=gp.y;for(const it of gr.its){const p=pos[it.k];o+=link(xm+nw,yy,p.h,xr,p.y,p.h,GC[gr.g],.35);yy+=p.h+pad;}
+    o+=`<rect x="${xm}" y="${gp.y}" width="${nw}" height="${gp.h}" fill="${GC[gr.g]}"/><text class="lbl wl" x="${xm+nw/2}" y="${gp.y-6}" text-anchor="middle" style="font-size:11px">${GL[gr.g]}</text>`;}
+  o+=`<rect x="${xs}" y="${yL}" width="${nw}" height="${intH}" fill="var(--accent)"/><text class="lbl" x="${xs+nw/2}" y="${yL-8}" text-anchor="middle">برداشت ${Math.round(W.intake).toLocaleString('en')} m³</text>`;
+  for(const it of items){const p=pos[it.k],pc=W.intake?it.v/W.intake*100:0;
+    o+=`<rect x="${xr}" y="${p.y}" width="${nw}" height="${p.h}" fill="${GC[it.g]}"/><text class="sl wl" x="${xr+nw+8}" y="${p.y+p.h/2+4}" text-anchor="start" style="direction:ltr">${esc(it.l)} · ${Math.round(it.v).toLocaleString('en')} m³ (${pc.toFixed(1)}٪)</text>`}
+  if(c.un<0)o+=`<text class="lbl" x="${Wd/2}" y="${H-8}" text-anchor="middle" fill="var(--crit)">مجموع مصارف از برداشت بیشتر است (${Math.round(-c.un)} m³)؛ کنتورها یا مقادیر را بازبینی کنید</text>`;
+  return o;
+}
+function waterPanel(){
+  const c=wcalc(),row=(k,l)=>`<label class="f">${l}<input class="wnum" type="number" step="any" data-w="${k}" value="${W[k]}"></label>`;
+  return `<h2>بالانس آب سایت</h2><p class="empty">مقادیر نمونه‌اند؛ حجم‌ها را برای یک دورهٔ مشخص (m³) وارد کنید. محاسبهٔ دقیق و تشخیص‌ها در ماژول water_balance است.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${row('intake','برداشت کل')}${row('p_el','برق تولیدی دوره (MWh)')}${row('meter_u','عدم قطعیت کنتور (٪)')}
+  ${WITEMS.map(([k,l])=>row(k,l)).join('')}</div>
+  <div class="diag"><b>خلاصه</b><div>مجموع مصارف: <span class="num">${Math.round(c.sum).toLocaleString('en')}</span> m³</div>
+  <div>اندازه‌گیری‌نشده: <span class="num ${c.flag?'s-crit':'s-ok'}">${Math.round(c.un).toLocaleString('en')} m³ (${c.pct.toFixed(1)}٪)</span> ${c.flag?'— بیش از دو برابر عدم قطعیت کنتور':'— در حد عدم قطعیت کنتور'}</div>
+  <div>مصرف ویژهٔ آب: <span class="num">${c.spec==null?'—':c.spec.toFixed(3)}</span> m³/MWh</div>
+  <div>COC از دبی‌ها: <span class="num">${c.coc==null?'—':c.coc.toFixed(2)}</span></div></div>
+  <div class="seg"><button id="wreset" class="danger">بازگشت به مقادیر نمونه</button></div>`;
+}
+function bindWater(){
+  panel.querySelectorAll('[data-w]').forEach(el=>el.addEventListener('input',()=>{const v=parseFloat(el.value);W[el.dataset.w]=isFinite(v)?v:0;saveW();svg.innerHTML=waterSvg();
+    const keep=document.activeElement&&document.activeElement.dataset.w,pos=document.activeElement&&document.activeElement.selectionStart;
+    panel.innerHTML=waterPanel();bindWater();if(keep){const n=panel.querySelector(`[data-w="${keep}"]`);if(n)n.focus()}}));
+  const r=q('wreset');if(r)r.addEventListener('click',()=>{W=Object.assign({},WDEF);saveW();renderPanel();render()});
+}
+
+for(let i=0;i<40;i++)tick();
+resetHist();validate();renderPanel();render();
+setInterval(()=>{if(!pb.active){tick();pb.liveRec.push(Object.assign({},cur));if(pb.liveRec.length>300)pb.liveRec.shift()}render();liveUpdate()},1000);
+</script>
