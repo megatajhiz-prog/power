@@ -24,7 +24,7 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 106 tests
+    python -m pytest tests -q                            # 121 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -44,3 +44,5 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 * PV module: reference PR (`pr_ref_tc`, default 0.88), temperature coefficient (-0.35 %/degC), NOCT (45 degC) and all alarm thresholds are generic; supply commissioning values. Annual value needs `annual_poa_kwh_m2`.
 * Water balance: meter uncertainty defaults to 2 % per flow; benchmark and COC target are user data; a higher COC is not checked against scaling/corrosion limits; the evaporation check uses a generic 80 % latent share of the rejected heat.
 * HRSG module: single pressure level; power estimate only if the user supplies `steam_cycle_eta`.
+* Data entry (`powerplant/ingest.py`): manual, Excel/CSV and live sources. Offline modes take a year range with an optional month/day/hour window per year; live mode keeps a rolling buffer and has no range. Dates are Gregorian only (Jalali dates are reported as unparsable). No OPC UA or MQTT adapter exists yet; `OnlineSource` is the plug-in point.
+* Pipeline (`powerplant/pipeline.py`): `run` validates, fills short gaps, applies steady-state (only when the sampling step is 15 min or finer) and calls a module's `analyze`; `run_periods` repeats it per day/month/year for trend tables. Catalogue-required columns that are absent are only a warning; the module decides whether it can run.
