@@ -307,8 +307,16 @@ def serve(port: int = 8080, host: str = "127.0.0.1"):
             self.wfile.write(b)
 
         def do_GET(self):  # noqa: N802
+            if self.path in ("/", "/index.html"):
+                from pathlib import Path
+                b = (Path(__file__).parent / "web" / "index.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                return self.wfile.write(b)
             if self.path != "/schema":
-                return self._send(404, {"ok": False, "error": "use GET /schema or POST /analyze"})
+                return self._send(404, {"ok": False, "error": "use GET / (UI), GET /schema or POST /analyze"})
             self._send(200, _clean(schema()))
 
         def do_POST(self):  # noqa: N802

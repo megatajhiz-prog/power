@@ -54,3 +54,18 @@ def test_http_server_roundtrip():
     req = urllib.request.Request(f"http://127.0.0.1:{port}/analyze", data=body, headers={"Content-Type": "application/json"})
     out = json.loads(urllib.request.urlopen(req).read())
     assert out["ok"] and out["n_used"] > 1000
+
+
+def test_serve_ui_and_analyze_same_origin():
+    import json, threading, urllib.request
+    from http.server import HTTPServer
+    import powerplant.api as api
+    # start the real server on a free port in a thread
+    import socket
+    s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
+    th = threading.Thread(target=api.serve, args=(port,), daemon=True); th.start()
+    import time; time.sleep(0.5)
+    html = urllib.request.urlopen(f"http://127.0.0.1:{port}/").read().decode()
+    assert "/analyze" in html and "SCHEMA" in html
+    sch = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/schema").read())
+    assert "GT" in sch

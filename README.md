@@ -24,7 +24,7 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 137 tests
+    python -m pytest tests -q                            # 138 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -50,3 +50,6 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 
 ## API: supported units
 `unit_type` may be GT, ST, CC, HR, DG, GE, SE or PV. `python -m powerplant.api --schema` (or `GET /schema` with `--serve`) lists, per unit, the reference fields (required/optional, defaults, help), required columns, variables and extra arguments. Limitations: reference `curves` and `gas` are not settable through JSON (module defaults apply); PV steady-state filter is off by default.
+
+## Web UI
+`python -m powerplant.api --serve 8080` serves the data-entry UI at `http://127.0.0.1:8080/` (same origin as `POST /analyze`), so the "run analysis" button works directly. Local only, no authentication.

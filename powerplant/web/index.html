@@ -1,0 +1,572 @@
+<title>ورود داده سری زمانی</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* Layout: source tabs on top; left column = source + mapping + range controls, right column = report, chart, preview.
+   Palette matches the PFD prototype: cool drafting-paper neutrals, teal accent, separate status colours. */
+:root{
+  --bg:#e9eef0; --panel:#f6f9fa; --canvas:#fcfdfd; --grid:#e3eaed; --ink:#17262e; --muted:#5b6d76; --line:#c8d4d9;
+  --accent:#0d6b73; --accent-ink:#fff; --ok:#2a8a57; --warn:#b97a00; --crit:#c8372d; --info:#3a6fb0;
+  --font:'Vazirmatn',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1519; --panel:#151f24; --canvas:#0b1115; --grid:#18242a; --ink:#dbe6ea; --muted:#8fa1a9; --line:#2a3a42;
+  --accent:#4fb6bf; --accent-ink:#06191c; --ok:#4cc083; --warn:#e0a526; --crit:#f0645a; --info:#6ea4e6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1519; --panel:#151f24; --canvas:#0b1115; --grid:#18242a; --ink:#dbe6ea; --muted:#8fa1a9; --line:#2a3a42;
+  --accent:#4fb6bf; --accent-ink:#06191c; --ok:#4cc083; --warn:#e0a526; --crit:#f0645a; --info:#6ea4e6; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;margin:0;
+  padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:20px;margin:0;text-wrap:balance}
+h2{font-size:15px;margin:0}
+h3{font-size:12px;margin:0;color:var(--muted);font-weight:500}
+.sub{color:var(--muted);font-size:12.5px;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:end}
+.seg{display:inline-flex}.seg button{border-radius:0}.seg button:first-child{border-radius:0 6px 6px 0}.seg button:last-child{border-radius:6px 0 0 6px}
+select,input,textarea,button{font:inherit;color:var(--ink)}
+select,input,textarea{background:var(--canvas);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:0}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.on,button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--muted)}
+.n{width:58px;font-family:var(--mono);direction:ltr;text-align:center}
+.ltr{direction:ltr;font-family:var(--mono)}
+textarea{width:100%;min-height:150px;font-family:var(--mono);font-size:12px;direction:ltr}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+td,th{padding:4px 6px;text-align:start;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-weight:500;color:var(--muted);font-size:11.5px}
+.wide{overflow-x:auto}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;direction:ltr;text-align:end}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.kpi div{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--canvas)}
+.kpi b{display:block;font-family:var(--mono);font-size:17px;font-variant-numeric:tabular-nums;direction:ltr;text-align:start}
+.kpi span{font-size:11.5px;color:var(--muted)}
+.msg{font-size:12.5px;padding:6px 10px;border-radius:8px;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.crit{color:var(--crit)}.info{color:var(--info)}
+.muted{color:var(--muted);font-size:12.5px}
+svg.ch{width:100%;height:auto;display:block;direction:ltr}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent);color:var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-inline-end:6px}
+.dot.live{background:var(--ok)}
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <div>
+      <h1>ورود داده سری زمانی</h1>
+      <p class="sub">نمونه تعاملی. منطق بازه و قواعد ورود مطابق ماژول <span class="ltr">powerplant/ingest.py</span> است؛ داده‌های نمونه ساختگی‌اند و اتصال آنلاین شبیه‌سازی شده است.</p>
+    </div>
+    <div class="seg" id="modes">
+      <button data-m="manual" class="on">دستی</button><button data-m="excel">اکسل</button><button data-m="online">اتصال به نیروگاه</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col" id="left"></div>
+    <div class="col" id="right"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- constants ---------- */
+/* generated by: python -m powerplant.api --schema */
+const SCHEMA={"GT":{"label":"Gas turbine","reference_required":true,"reference":[{"name":"rated_power_iso_kw","kind":"number","required":true,"default":null,"help":"ISO-rated power (kW)"},{"name":"design_hr_iso_kj_kwh","kind":"number","required":true,"default":null,"help":"Design heat rate at ISO, full load (kJ/kWh)"},{"name":"baseline_hr_iso_kj_kwh","kind":"number","required":false,"default":null,"help":"Best verified heat rate after last overhaul (kJ/kWh)"},{"name":"baseline_power_iso_kw","kind":"number","required":false,"default":null,"help":"Best verified ISO power (kW)"},{"name":"dp_inlet_ref_pa","kind":"number","required":false,"default":800.0,"help":"Design inlet pressure loss (Pa)"},{"name":"dp_exhaust_ref_pa","kind":"number","required":false,"default":1500.0,"help":"Design exhaust pressure loss (Pa)"},{"name":"eta_comp_ref","kind":"number","required":false,"default":null,"help":"Design compressor isentropic efficiency (0-1)"}],"required_columns":["p_el_kw","fuel_flow_kg_s","fuel_lhv_kj_kg","t_amb_c","p_amb_kpa"],"constant_ok":["fuel_lhv_kj_kg"],"variables":[{"name":"fuel_flow_kg_s","desc":"Fuel mass flow","unit":"kg/s","category":"fuel","required":true},{"name":"fuel_lhv_kj_kg","desc":"Fuel lower heating value","unit":"kJ/kg","category":"fuel","required":true},{"name":"fuel_co2_factor_kg_gj","desc":"Fuel CO2 emission factor","unit":"kg/GJ","category":"static","required":false},{"name":"t_amb_c","desc":"Ambient dry-bulb temperature","unit":"degC","category":"ambient","required":true},{"name":"p_amb_kpa","desc":"Ambient absolute pressure","unit":"kPa","category":"ambient","required":true},{"name":"rh_pct","desc":"Ambient relative humidity","unit":"%","category":"ambient","required":false},{"name":"water_makeup_m3_h","desc":"Make-up water flow","unit":"m3/h","category":"water","required":false},{"name":"water_blowdown_m3_h","desc":"Blowdown flow","unit":"m3/h","category":"water","required":false},{"name":"p_el_kw","desc":"Generator terminal power","unit":"kW","category":"process","required":true},{"name":"p_aux_kw","desc":"Auxiliary consumption","unit":"kW","category":"process","required":false},{"name":"air_flow_kg_s","desc":"Compressor inlet air flow (measured or calculated)","unit":"kg/s","category":"process","required":false},{"name":"dp_inlet_pa","desc":"Inlet filter + duct pressure loss","unit":"Pa","category":"process","required":false},{"name":"dp_exhaust_pa","desc":"Exhaust duct pressure loss","unit":"Pa","category":"process","required":false},{"name":"p_comp_out_kpa","desc":"Compressor discharge pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_comp_out_c","desc":"Compressor discharge temperature","unit":"degC","category":"process","required":true},{"name":"t_exhaust_c","desc":"Exhaust gas temperature (mean)","unit":"degC","category":"process","required":true},{"name":"t_turb_in_c","desc":"Turbine inlet temperature (calculated, optional)","unit":"degC","category":"process","required":false},{"name":"igv_pct","desc":"IGV position","unit":"%","category":"process","required":false},{"name":"rated_power_iso_kw","desc":"ISO-rated power (design)","unit":"kW","category":"static","required":true},{"name":"water_fogging_m3_h","desc":"Fogging / evaporative cooler water","unit":"m3/h","category":"water","required":false},{"name":"water_wash_m3","desc":"Compressor wash water per wash","unit":"m3","category":"water","required":false},{"name":"equivalent_op_hours","desc":"Equivalent operating hours since last overhaul","unit":"h","category":"static","required":false},{"name":"nox_ppm","desc":"Stack NOx (as measured, wet or dry as per CEMS)","unit":"ppm","category":"emission","required":false},{"name":"co_ppm","desc":"Stack CO (as measured)","unit":"ppm","category":"emission","required":false},{"name":"so2_ppm","desc":"Stack SO2 (as measured)","unit":"ppm","category":"emission","required":false},{"name":"pm_mg_nm3","desc":"Stack particulate matter","unit":"mg/Nm3","category":"emission","required":false},{"name":"o2_stack_pct","desc":"Stack O2 (dry) at the CEMS point","unit":"%","category":"emission","required":false},{"name":"stack_flow_nm3_h","desc":"Dry stack gas flow at normal conditions (CEMS flow meter)","unit":"Nm3/h","category":"emission","required":false},{"name":"nh3_slip_ppm","desc":"Ammonia slip downstream of SCR","unit":"ppm","category":"emission","required":false},{"name":"nox_water_inj_kg_s","desc":"Water/steam injection for NOx control","unit":"kg/s","category":"emission","required":false},{"name":"fuel_carbon_mass_frac","desc":"Carbon mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fuel_sulfur_mass_frac","desc":"Sulfur mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fugitive_ch4_kg_h","desc":"Estimated CH4 fugitive/slip emission","unit":"kg/h","category":"emission","required":false}],"extra_kwargs":[],"power_col":"p_el_kw","steady_default":"auto"},"ST":{"label":"Steam plant","reference_required":true,"reference":[{"name":"rated_net_power_kw","kind":"number","required":true,"default":null,"help":"Rated net power (kW)"},{"name":"design_hr_net_kj_kwh","kind":"number","required":true,"default":null,"help":"Design net heat rate (kJ/kWh)"},{"name":"design_boiler_eff","kind":"number","required":true,"default":null,"help":"Design boiler efficiency, LHV basis (0-1)"},{"name":"t_cw_in_design_c","kind":"number","required":false,"default":20.0,"help":"Design cooling-water inlet (degC)"},{"name":"cw_rise_design_c","kind":"number","required":false,"default":10.0,"help":"Design cooling-water rise (K)"},{"name":"ttd_design_c","kind":"number","required":false,"default":3.0,"help":"Design condenser TTD (K)"},{"name":"o2_ref_pct","kind":"number","required":false,"default":3.0,"help":"Reference flue O2 (%)"},{"name":"t_flue_ref_c","kind":"number","required":false,"default":130.0,"help":"Reference flue temperature (degC)"},{"name":"radiation_loss_frac","kind":"number","required":false,"default":0.004,"help":"Boiler radiation loss (fraction)"},{"name":"eta_hp_ref","kind":"number","required":false,"default":null,"help":"Reference HP turbine efficiency (0-1)"},{"name":"aux_frac_ref","kind":"number","required":false,"default":null,"help":"Design auxiliary / gross power (0-1)"},{"name":"design_steam_flow_kg_s","kind":"number","required":false,"default":null,"help":"Design steam flow (kg/s)"},{"name":"reheat_flow_frac","kind":"number","required":false,"default":0.85,"help":"Assumption: reheat flow fraction"},{"name":"lp_flow_frac","kind":"number","required":false,"default":0.7,"help":"Assumption: LP flow fraction"},{"name":"eta_lp_est","kind":"number","required":false,"default":0.85,"help":"Assumption: LP efficiency"},{"name":"fuel","kind":"text","required":false,"default":"natural_gas","help":"Fuel (natural_gas only for the indirect method)"},{"name":"part_load","kind":"curve","required":false,"default":{"load":[0.5,0.6,0.7,0.8,0.9,1.0],"factor":[1.13,1.09,1.055,1.03,1.012,1.0]},"help":"Part-load SFC (or heat-rate) factor curve: {load:[..], factor:[..]}"}],"required_columns":["p_el_kw","p_aux_kw","steam_flow_kg_s","p_ms_kpa","t_ms_c","t_fw_c","p_cond_kpa","t_cw_in_c","t_cw_out_c","fuel_flow_kg_s","fuel_lhv_kj_kg","t_flue_c","o2_flue_pct"],"constant_ok":["fuel_lhv_kj_kg"],"variables":[{"name":"fuel_flow_kg_s","desc":"Fuel mass flow","unit":"kg/s","category":"fuel","required":true},{"name":"fuel_lhv_kj_kg","desc":"Fuel lower heating value","unit":"kJ/kg","category":"fuel","required":true},{"name":"fuel_co2_factor_kg_gj","desc":"Fuel CO2 emission factor","unit":"kg/GJ","category":"static","required":false},{"name":"t_amb_c","desc":"Ambient dry-bulb temperature","unit":"degC","category":"ambient","required":true},{"name":"p_amb_kpa","desc":"Ambient absolute pressure","unit":"kPa","category":"ambient","required":true},{"name":"rh_pct","desc":"Ambient relative humidity","unit":"%","category":"ambient","required":false},{"name":"water_makeup_m3_h","desc":"Make-up water flow","unit":"m3/h","category":"water","required":false},{"name":"water_blowdown_m3_h","desc":"Blowdown flow","unit":"m3/h","category":"water","required":false},{"name":"p_el_kw","desc":"Generator terminal power","unit":"kW","category":"process","required":true},{"name":"p_aux_kw","desc":"Auxiliary consumption","unit":"kW","category":"process","required":true},{"name":"steam_flow_kg_s","desc":"Main steam flow","unit":"kg/s","category":"process","required":true},{"name":"p_ms_kpa","desc":"Main steam pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_ms_c","desc":"Main steam temperature","unit":"degC","category":"process","required":true},{"name":"p_rh_in_kpa","desc":"Cold reheat pressure (abs)","unit":"kPa","category":"process","required":false},{"name":"t_rh_in_c","desc":"Cold reheat temperature","unit":"degC","category":"process","required":false},{"name":"p_rh_out_kpa","desc":"Hot reheat pressure (abs)","unit":"kPa","category":"process","required":false},{"name":"t_rh_out_c","desc":"Hot reheat temperature","unit":"degC","category":"process","required":false},{"name":"t_fw_c","desc":"Feedwater temperature at economizer inlet","unit":"degC","category":"process","required":true},{"name":"p_cond_kpa","desc":"Condenser pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_cw_in_c","desc":"Cooling water inlet temperature","unit":"degC","category":"water","required":true},{"name":"t_cw_out_c","desc":"Cooling water outlet temperature","unit":"degC","category":"water","required":true},{"name":"cw_flow_m3_h","desc":"Cooling water flow","unit":"m3/h","category":"water","required":false},{"name":"t_flue_c","desc":"Boiler stack temperature","unit":"degC","category":"process","required":true},{"name":"o2_flue_pct","desc":"Boiler flue-gas O2 (dry)","unit":"%","category":"process","required":true},{"name":"co_flue_ppm","desc":"Boiler flue-gas CO","unit":"ppm","category":"process","required":false},{"name":"t_air_in_c","desc":"Combustion air temperature","unit":"degC","category":"process","required":false},{"name":"cond_conductivity_us_cm","desc":"Condensate conductivity","unit":"uS/cm","category":"water","required":false},{"name":"coc","desc":"Cooling tower cycles of concentration","unit":"-","category":"water","required":false},{"name":"rated_power_kw","desc":"Design (rated) net power","unit":"kW","category":"static","required":true},{"name":"nox_ppm","desc":"Stack NOx (as measured, wet or dry as per CEMS)","unit":"ppm","category":"emission","required":false},{"name":"co_ppm","desc":"Stack CO (as measured)","unit":"ppm","category":"emission","required":false},{"name":"so2_ppm","desc":"Stack SO2 (as measured)","unit":"ppm","category":"emission","required":false},{"name":"pm_mg_nm3","desc":"Stack particulate matter","unit":"mg/Nm3","category":"emission","required":false},{"name":"o2_stack_pct","desc":"Stack O2 (dry) at the CEMS point","unit":"%","category":"emission","required":false},{"name":"stack_flow_nm3_h","desc":"Dry stack gas flow at normal conditions (CEMS flow meter)","unit":"Nm3/h","category":"emission","required":false},{"name":"nh3_slip_ppm","desc":"Ammonia slip downstream of SCR","unit":"ppm","category":"emission","required":false},{"name":"nox_water_inj_kg_s","desc":"Water/steam injection for NOx control","unit":"kg/s","category":"emission","required":false},{"name":"fuel_carbon_mass_frac","desc":"Carbon mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fuel_sulfur_mass_frac","desc":"Sulfur mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fugitive_ch4_kg_h","desc":"Estimated CH4 fugitive/slip emission","unit":"kg/h","category":"emission","required":false}],"extra_kwargs":[],"power_col":"p_el_kw","steady_default":"auto"},"CC":{"label":"Combined cycle","reference_required":true,"reference":[{"name":"rated_net_power_iso_kw","kind":"number","required":true,"default":null,"help":"Rated net power at ISO (kW)"},{"name":"design_hr_net_iso_kj_kwh","kind":"number","required":true,"default":null,"help":"Design net heat rate at ISO (kJ/kWh)"},{"name":"eta_bottoming_ref","kind":"number","required":false,"default":null,"help":"Reference bottoming-cycle efficiency (0-1)"},{"name":"t_stack_ref_c","kind":"number","required":false,"default":null,"help":"Reference stack temperature (degC)"},{"name":"p_cond_ref_kpa","kind":"number","required":false,"default":null,"help":"Reference condenser pressure (kPa abs)"},{"name":"gt_loss_frac","kind":"number","required":false,"default":0.02,"help":"Assumed GT heat loss (fraction)"}],"required_columns":["p_gt_kw","p_st_kw","p_aux_kw","fuel_flow_kg_s","fuel_lhv_kj_kg","t_exhaust_c","t_stack_c","t_amb_c","p_amb_kpa"],"constant_ok":["fuel_lhv_kj_kg"],"variables":[{"name":"fuel_flow_kg_s","desc":"Fuel mass flow","unit":"kg/s","category":"fuel","required":true},{"name":"fuel_lhv_kj_kg","desc":"Fuel lower heating value","unit":"kJ/kg","category":"fuel","required":true},{"name":"fuel_co2_factor_kg_gj","desc":"Fuel CO2 emission factor","unit":"kg/GJ","category":"static","required":false},{"name":"t_amb_c","desc":"Ambient dry-bulb temperature","unit":"degC","category":"ambient","required":true},{"name":"p_amb_kpa","desc":"Ambient absolute pressure","unit":"kPa","category":"ambient","required":true},{"name":"rh_pct","desc":"Ambient relative humidity","unit":"%","category":"ambient","required":false},{"name":"water_makeup_m3_h","desc":"Make-up water flow","unit":"m3/h","category":"water","required":false},{"name":"water_blowdown_m3_h","desc":"Blowdown flow","unit":"m3/h","category":"water","required":false},{"name":"p_gt_kw","desc":"GT generator power","unit":"kW","category":"process","required":true},{"name":"p_st_kw","desc":"ST generator power","unit":"kW","category":"process","required":true},{"name":"p_aux_kw","desc":"Plant auxiliary consumption","unit":"kW","category":"process","required":true},{"name":"t_exhaust_c","desc":"GT exhaust temperature","unit":"degC","category":"process","required":true},{"name":"t_stack_c","desc":"HRSG stack temperature","unit":"degC","category":"process","required":true},{"name":"p_cond_kpa","desc":"ST condenser pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"duct_burner_fuel_kg_s","desc":"Duct-burner fuel flow","unit":"kg/s","category":"fuel","required":false},{"name":"rated_power_iso_kw","desc":"ISO-rated plant power","unit":"kW","category":"static","required":true},{"name":"nox_ppm","desc":"Stack NOx (as measured, wet or dry as per CEMS)","unit":"ppm","category":"emission","required":false},{"name":"co_ppm","desc":"Stack CO (as measured)","unit":"ppm","category":"emission","required":false},{"name":"so2_ppm","desc":"Stack SO2 (as measured)","unit":"ppm","category":"emission","required":false},{"name":"pm_mg_nm3","desc":"Stack particulate matter","unit":"mg/Nm3","category":"emission","required":false},{"name":"o2_stack_pct","desc":"Stack O2 (dry) at the CEMS point","unit":"%","category":"emission","required":false},{"name":"stack_flow_nm3_h","desc":"Dry stack gas flow at normal conditions (CEMS flow meter)","unit":"Nm3/h","category":"emission","required":false},{"name":"nh3_slip_ppm","desc":"Ammonia slip downstream of SCR","unit":"ppm","category":"emission","required":false},{"name":"nox_water_inj_kg_s","desc":"Water/steam injection for NOx control","unit":"kg/s","category":"emission","required":false},{"name":"fuel_carbon_mass_frac","desc":"Carbon mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fuel_sulfur_mass_frac","desc":"Sulfur mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fugitive_ch4_kg_h","desc":"Estimated CH4 fugitive/slip emission","unit":"kg/h","category":"emission","required":false}],"extra_kwargs":[],"power_col":"p_gt_kw","steady_default":"auto"},"HR":{"label":"HRSG / waste-heat recovery","reference_required":false,"reference":[{"name":"pinch_design_c","kind":"number","required":false,"default":10.0,"help":"Design pinch (K)"},{"name":"approach_design_c","kind":"number","required":false,"default":5.0,"help":"Design economiser approach (K)"},{"name":"t_stack_ref_c","kind":"number","required":false,"default":null,"help":"Reference stack temperature (degC)"},{"name":"acid_margin_min_c","kind":"number","required":false,"default":10.0,"help":"Required margin above acid dew point (K)"},{"name":"dp_gas_design_pa","kind":"number","required":false,"default":null,"help":"Design gas-side pressure drop (Pa)"},{"name":"steam_cycle_eta","kind":"number","required":false,"default":null,"help":"Incremental steam-cycle efficiency (0-1) - needed for a power estimate"},{"name":"balance_ok_range","kind":"range","required":false,"default":[0.93,1.02],"help":"Accepted steam/gas heat ratio [low, high]"},{"name":"t_amb_default_c","kind":"number","required":false,"default":25.0,"help":"Ambient temperature when not measured (degC)"}],"required_columns":["gas_flow_kg_s","t_gas_in_c","t_stack_c","steam_flow_kg_s","p_steam_kpa","t_steam_c","t_fw_c"],"constant_ok":[],"variables":[{"name":"t_amb_c","desc":"Ambient dry-bulb temperature","unit":"degC","category":"ambient","required":true},{"name":"p_amb_kpa","desc":"Ambient absolute pressure","unit":"kPa","category":"ambient","required":true},{"name":"rh_pct","desc":"Ambient relative humidity","unit":"%","category":"ambient","required":false},{"name":"water_makeup_m3_h","desc":"Make-up water flow","unit":"m3/h","category":"water","required":false},{"name":"water_blowdown_m3_h","desc":"Blowdown flow","unit":"m3/h","category":"water","required":false},{"name":"gas_flow_kg_s","desc":"Hot gas flow into HRSG","unit":"kg/s","category":"process","required":true},{"name":"t_gas_in_c","desc":"Gas inlet temperature","unit":"degC","category":"process","required":true},{"name":"t_stack_c","desc":"Gas outlet (stack) temperature","unit":"degC","category":"process","required":true},{"name":"dp_gas_pa","desc":"Gas-side pressure drop","unit":"Pa","category":"process","required":false},{"name":"steam_flow_kg_s","desc":"Steam flow (main level)","unit":"kg/s","category":"process","required":true},{"name":"p_steam_kpa","desc":"Steam pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_steam_c","desc":"Steam temperature","unit":"degC","category":"process","required":true},{"name":"t_fw_c","desc":"Feedwater temperature","unit":"degC","category":"process","required":true},{"name":"t_evap_gas_out_c","desc":"Gas temperature leaving evaporator (pinch point)","unit":"degC","category":"process","required":false},{"name":"t_eco_water_out_c","desc":"Economizer water outlet temperature","unit":"degC","category":"process","required":false},{"name":"p_el_kw","desc":"Net electrical output of the recovery train","unit":"kW","category":"process","required":false},{"name":"dewpoint_acid_c","desc":"Acid dew point of the gas","unit":"degC","category":"static","required":false},{"name":"nox_ppm","desc":"Stack NOx (as measured, wet or dry as per CEMS)","unit":"ppm","category":"emission","required":false},{"name":"co_ppm","desc":"Stack CO (as measured)","unit":"ppm","category":"emission","required":false},{"name":"so2_ppm","desc":"Stack SO2 (as measured)","unit":"ppm","category":"emission","required":false},{"name":"pm_mg_nm3","desc":"Stack particulate matter","unit":"mg/Nm3","category":"emission","required":false},{"name":"o2_stack_pct","desc":"Stack O2 (dry) at the CEMS point","unit":"%","category":"emission","required":false},{"name":"stack_flow_nm3_h","desc":"Dry stack gas flow at normal conditions (CEMS flow meter)","unit":"Nm3/h","category":"emission","required":false},{"name":"nh3_slip_ppm","desc":"Ammonia slip downstream of SCR","unit":"ppm","category":"emission","required":false},{"name":"nox_water_inj_kg_s","desc":"Water/steam injection for NOx control","unit":"kg/s","category":"emission","required":false},{"name":"fuel_carbon_mass_frac","desc":"Carbon mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fuel_sulfur_mass_frac","desc":"Sulfur mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fugitive_ch4_kg_h","desc":"Estimated CH4 fugitive/slip emission","unit":"kg/h","category":"emission","required":false}],"extra_kwargs":["hours_per_year","electricity_per_kwh"],"power_col":"gas_flow_kg_s","steady_default":"auto"},"DG":{"label":"Diesel generator","reference_required":true,"reference":[{"name":"rated_power_kw","kind":"number","required":true,"default":null,"help":"Rated power (kW)"},{"name":"sfc_ref_g_kwh","kind":"number","required":true,"default":null,"help":"OEM specific fuel consumption at rated load (g/kWh)"},{"name":"t_ref_c","kind":"number","required":false,"default":25.0,"help":"Reference ambient (degC)"},{"name":"derate_per_k","kind":"number","required":false,"default":0.005,"help":"Relative power loss per K above reference"},{"name":"sfc_per_k","kind":"number","required":false,"default":0.00025,"help":"Relative SFC rise per K above reference"},{"name":"other_loss_frac","kind":"number","required":false,"default":0.05,"help":"Radiation and oil-cooler loss (fraction of fuel heat)"},{"name":"t_stack_min_c","kind":"number","required":false,"default":180.0,"help":"Lowest allowed exhaust temperature (degC)"},{"name":"hx_effectiveness","kind":"number","required":false,"default":0.85,"help":"Heat-recovery exchanger effectiveness (0-1)"},{"name":"boiler_eff","kind":"number","required":false,"default":0.9,"help":"Efficiency of the boiler the recovered heat displaces (0-1)"},{"name":"exh_spread_max_c","kind":"number","required":false,"default":40.0,"help":"Cylinder exhaust spread alarm (K)"},{"name":"t_charge_ref_c","kind":"number","required":false,"default":null,"help":"Reference charge-air temperature (degC)"},{"name":"pr_charge_ref","kind":"number","required":false,"default":null,"help":"Reference charge-air pressure ratio"},{"name":"lube_ref_g_kwh","kind":"number","required":false,"default":null,"help":"Reference lube-oil consumption (g/kWh)"},{"name":"part_load","kind":"curve","required":false,"default":{"load":[0.25,0.5,0.75,1.0],"factor":[1.3,1.08,1.02,1.0]},"help":"Part-load SFC (or heat-rate) factor curve: {load:[..], factor:[..]}"}],"required_columns":["p_el_kw","fuel_flow_kg_s","fuel_lhv_kj_kg","t_amb_c","p_amb_kpa"],"constant_ok":["fuel_lhv_kj_kg"],"variables":[{"name":"fuel_flow_kg_s","desc":"Fuel mass flow","unit":"kg/s","category":"fuel","required":true},{"name":"fuel_lhv_kj_kg","desc":"Fuel lower heating value","unit":"kJ/kg","category":"fuel","required":true},{"name":"fuel_co2_factor_kg_gj","desc":"Fuel CO2 emission factor","unit":"kg/GJ","category":"static","required":false},{"name":"t_amb_c","desc":"Ambient dry-bulb temperature","unit":"degC","category":"ambient","required":true},{"name":"p_amb_kpa","desc":"Ambient absolute pressure","unit":"kPa","category":"ambient","required":true},{"name":"rh_pct","desc":"Ambient relative humidity","unit":"%","category":"ambient","required":false},{"name":"water_makeup_m3_h","desc":"Make-up water flow","unit":"m3/h","category":"water","required":false},{"name":"water_blowdown_m3_h","desc":"Blowdown flow","unit":"m3/h","category":"water","required":false},{"name":"p_el_kw","desc":"Generator terminal power","unit":"kW","category":"process","required":true},{"name":"lube_oil_flow_kg_h","desc":"Lube oil consumption","unit":"kg/h","category":"process","required":false},{"name":"p_charge_kpa","desc":"Charge-air pressure (abs)","unit":"kPa","category":"process","required":false},{"name":"t_charge_c","desc":"Charge-air temperature","unit":"degC","category":"process","required":false},{"name":"t_exh_mean_c","desc":"Mean exhaust temperature","unit":"degC","category":"process","required":true},{"name":"t_exh_spread_c","desc":"Max-min exhaust temperature across cylinders","unit":"degC","category":"process","required":false},{"name":"t_jacket_in_c","desc":"Jacket water inlet temperature","unit":"degC","category":"water","required":false},{"name":"t_jacket_out_c","desc":"Jacket water outlet temperature","unit":"degC","category":"water","required":false},{"name":"jacket_flow_m3_h","desc":"Jacket water flow","unit":"m3/h","category":"water","required":false},{"name":"rated_power_kw","desc":"Rated power","unit":"kW","category":"static","required":true},{"name":"sfc_ref_g_kwh","desc":"Reference (OEM) SFC at rated load","unit":"g/kWh","category":"static","required":false},{"name":"nox_ppm","desc":"Stack NOx (as measured, wet or dry as per CEMS)","unit":"ppm","category":"emission","required":false},{"name":"co_ppm","desc":"Stack CO (as measured)","unit":"ppm","category":"emission","required":false},{"name":"so2_ppm","desc":"Stack SO2 (as measured)","unit":"ppm","category":"emission","required":false},{"name":"pm_mg_nm3","desc":"Stack particulate matter","unit":"mg/Nm3","category":"emission","required":false},{"name":"o2_stack_pct","desc":"Stack O2 (dry) at the CEMS point","unit":"%","category":"emission","required":false},{"name":"stack_flow_nm3_h","desc":"Dry stack gas flow at normal conditions (CEMS flow meter)","unit":"Nm3/h","category":"emission","required":false},{"name":"nh3_slip_ppm","desc":"Ammonia slip downstream of SCR","unit":"ppm","category":"emission","required":false},{"name":"nox_water_inj_kg_s","desc":"Water/steam injection for NOx control","unit":"kg/s","category":"emission","required":false},{"name":"fuel_carbon_mass_frac","desc":"Carbon mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fuel_sulfur_mass_frac","desc":"Sulfur mass fraction of fuel","unit":"-","category":"fuel","required":false},{"name":"fugitive_ch4_kg_h","desc":"Estimated CH4 fugitive/slip emission","unit":"kg/h","category":"emission","required":false}],"extra_kwargs":[],"power_col":"p_el_kw","steady_default":"auto"},"GE":{"label":"Gas expander","reference_required":true,"reference":[{"name":"eta_is_ref","kind":"number","required":true,"default":null,"help":"Design / best verified isentropic efficiency (0-1)"},{"name":"eta_mech","kind":"number","required":false,"default":0.97,"help":"Mechanical x generator efficiency (0-1)"},{"name":"mech_range","kind":"range","required":false,"default":[0.9,1.0],"help":"Accepted shaft/enthalpy-drop ratio [low, high]"},{"name":"hydrate_margin_min_c","kind":"number","required":false,"default":5.0,"help":"Required outlet margin above hydrate temperature (K)"},{"name":"x_min","kind":"number","required":false,"default":0.88,"help":"Minimum outlet steam quality (0-1)"},{"name":"eta_tol","kind":"number","required":false,"default":0.02,"help":"Reported efficiency shortfall (0-1)"}],"required_columns":["flow_kg_s","p_in_kpa","t_in_c","p_out_kpa","t_out_c","p_shaft_kw"],"constant_ok":[],"variables":[{"name":"t_amb_c","desc":"Ambient dry-bulb temperature","unit":"degC","category":"ambient","required":true},{"name":"p_amb_kpa","desc":"Ambient absolute pressure","unit":"kPa","category":"ambient","required":true},{"name":"rh_pct","desc":"Ambient relative humidity","unit":"%","category":"ambient","required":false},{"name":"flow_kg_s","desc":"Gas/air mass flow through expander","unit":"kg/s","category":"process","required":true},{"name":"p_in_kpa","desc":"Inlet pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_in_c","desc":"Inlet temperature","unit":"degC","category":"process","required":true},{"name":"p_out_kpa","desc":"Outlet pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_out_c","desc":"Outlet temperature","unit":"degC","category":"process","required":true},{"name":"p_shaft_kw","desc":"Shaft or generator power","unit":"kW","category":"process","required":true},{"name":"gas_cp_kj_kg_k","desc":"Mean cp of the gas (if not natural gas or air)","unit":"kJ/kg.K","category":"static","required":false},{"name":"gas_gamma","desc":"Specific-heat ratio of the gas","unit":"-","category":"static","required":false},{"name":"hydrate_temp_c","desc":"Hydrate/freezing temperature of the gas","unit":"degC","category":"static","required":false}],"extra_kwargs":[],"power_col":"p_shaft_kw","steady_default":"auto"},"SE":{"label":"Steam expander","reference_required":true,"reference":[{"name":"eta_is_ref","kind":"number","required":true,"default":null,"help":"Design / best verified isentropic efficiency (0-1)"},{"name":"eta_mech","kind":"number","required":false,"default":0.97,"help":"Mechanical x generator efficiency (0-1)"},{"name":"mech_range","kind":"range","required":false,"default":[0.9,1.0],"help":"Accepted shaft/enthalpy-drop ratio [low, high]"},{"name":"hydrate_margin_min_c","kind":"number","required":false,"default":5.0,"help":"Required outlet margin above hydrate temperature (K)"},{"name":"x_min","kind":"number","required":false,"default":0.88,"help":"Minimum outlet steam quality (0-1)"},{"name":"eta_tol","kind":"number","required":false,"default":0.02,"help":"Reported efficiency shortfall (0-1)"}],"required_columns":["steam_flow_kg_s","p_in_kpa","t_in_c","p_out_kpa","p_shaft_kw"],"constant_ok":[],"variables":[{"name":"water_makeup_m3_h","desc":"Make-up water flow","unit":"m3/h","category":"water","required":false},{"name":"water_blowdown_m3_h","desc":"Blowdown flow","unit":"m3/h","category":"water","required":false},{"name":"steam_flow_kg_s","desc":"Steam mass flow","unit":"kg/s","category":"process","required":true},{"name":"p_in_kpa","desc":"Inlet pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_in_c","desc":"Inlet temperature","unit":"degC","category":"process","required":true},{"name":"p_out_kpa","desc":"Outlet pressure (abs)","unit":"kPa","category":"process","required":true},{"name":"t_out_c","desc":"Outlet temperature","unit":"degC","category":"process","required":false},{"name":"p_shaft_kw","desc":"Shaft or generator power","unit":"kW","category":"process","required":true},{"name":"prv_flow_kg_s","desc":"Flow through the parallel PRV (if any)","unit":"kg/s","category":"process","required":false}],"extra_kwargs":[],"power_col":"p_shaft_kw","steady_default":"auto"},"PV":{"label":"Solar PV","reference_required":false,"reference":[{"name":"pr_ref_tc","kind":"number","required":false,"default":0.88,"help":"Temperature-corrected reference performance ratio (0-1)"},{"name":"pr_source","kind":"text","required":false,"default":"generic","help":"Source of the reference PR (text)"},{"name":"gamma_pct_c","kind":"number","required":false,"default":-0.35,"help":"Power temperature coefficient (%/degC)"},{"name":"noct_c","kind":"number","required":false,"default":45.0,"help":"NOCT (degC)"},{"name":"g_min_w_m2","kind":"number","required":false,"default":300.0,"help":"Minimum irradiance used (W/m2)"},{"name":"dt_h","kind":"number","required":false,"default":null,"help":"Sampling interval (h); empty = inferred"},{"name":"pr_tol","kind":"number","required":false,"default":0.02,"help":"Reported PR shortfall"},{"name":"inverter_eff_min","kind":"number","required":false,"default":0.96,"help":"Inverter efficiency alarm (0-1)"},{"name":"soiling_alarm","kind":"number","required":false,"default":0.03,"help":"Soiling loss that calls for cleaning (fraction)"},{"name":"availability_min_pct","kind":"number","required":false,"default":98.0,"help":"Minimum availability (%)"},{"name":"t_mod_excess_c","kind":"number","required":false,"default":8.0,"help":"Module temperature excess flagged (K)"},{"name":"unexplained_alarm","kind":"number","required":false,"default":0.03,"help":"Unexplained loss alarm (fraction)"},{"name":"annual_poa_kwh_m2","kind":"number","required":false,"default":null,"help":"Annual plane-of-array irradiation (kWh/m2) for the annual value"}],"required_columns":["g_poa_w_m2","t_amb_c","p_ac_kw","p_stc_kwp","p_ac_rated_kw"],"constant_ok":["p_stc_kwp","p_ac_rated_kw"],"variables":[{"name":"g_poa_w_m2","desc":"Plane-of-array irradiance","unit":"W/m2","category":"ambient","required":true},{"name":"t_amb_c","desc":"Ambient temperature","unit":"degC","category":"ambient","required":true},{"name":"t_mod_c","desc":"Module back-surface temperature","unit":"degC","category":"ambient","required":false},{"name":"wind_m_s","desc":"Wind speed","unit":"m/s","category":"ambient","required":false},{"name":"p_dc_kw","desc":"DC power at inverter input","unit":"kW","category":"process","required":false},{"name":"p_ac_kw","desc":"AC power at inverter output (or plant meter)","unit":"kW","category":"process","required":true},{"name":"p_stc_kwp","desc":"Installed DC capacity at STC","unit":"kWp","category":"static","required":true},{"name":"p_ac_rated_kw","desc":"Rated AC capacity","unit":"kW","category":"static","required":true},{"name":"gamma_pmax_pct_c","desc":"Power temperature coefficient (negative)","unit":"%/degC","category":"static","required":false},{"name":"soiling_ratio","desc":"Measured soiling ratio (0-1), if a soiling sensor exists","unit":"-","category":"process","required":false},{"name":"availability_pct","desc":"Plant availability","unit":"%","category":"process","required":false},{"name":"water_wash_m3","desc":"Cleaning water used in the period","unit":"m3","category":"water","required":false},{"name":"panel_area_m2","desc":"Total module area","unit":"m2","category":"static","required":false},{"name":"grid_ef_kg_kwh","desc":"Grid emission factor used for avoided CO2","unit":"kg/kWh","category":"static","required":false}],"extra_kwargs":[],"power_col":"p_ac_kw","steady_default":false}};
+const UNIT_FA={GT:'توربین گازی',ST:'نیروگاه بخار',CC:'سیکل ترکیبی',HR:'HRSG و بازیافت حرارت',DG:'دیزل ژنراتور',GE:'اکسپندر گاز',SE:'اکسپندر بخار',PV:'فتوولتائیک'};
+const vdesc=n=>{const v=SCHEMA[S.unit].variables.find(x=>x.name===n);return v?`${v.desc} (${v.unit})`:n};
+const MS={h:36e5,d:864e5};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const fmtT=t=>{const d=new Date(t);return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`};
+const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const fa2en=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+
+/* ---------- state ---------- */
+const S={mode:'manual',table:null,fileName:'',timeCol:0,tz:'utc',map:{},
+  R:{first:2022,last:2023,def:{kind:'year',s:[1,1,0],e:[12,31,23]},per:{}},
+  text:'',live:null,committed:null,chartTag:null,
+  unit:'GT',
+  an:{period:'',minLoad:'',steady:'auto',ref:{},consts:{},prices:{fuel_per_gj:'',electricity_per_kwh:'',water_per_m3:''},extra:{},json:''}};
+
+/* ---------- sample data (synthetic, clearly labelled) ---------- */
+function sampleText(){
+  const rows=['time,Gen power kW,Ambient temp C,Ambient pressure kPa,Fuel flow kg/s'];
+  const t0=Date.UTC(2022,0,1);let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  for(let i=0;i<2*8760+24;i++){
+    const t=t0+i*MS.h,d=new Date(t),doy=(t-Date.UTC(d.getUTCFullYear(),0,1))/MS.d,h=d.getUTCHours();
+    const T=22+14*Math.sin((doy-110)/365*2*Math.PI)+5*Math.sin((h-9)/24*2*Math.PI)+rnd()-.5;
+    const P=108-0.55*Math.max(0,T-15)+(rnd()-.5)*1.2+(d.getUTCFullYear()===2023?-1.5:0);
+    const F=P*10100/3600/47+(rnd()-.5)*.05;
+    const PA=(101.3+(rnd()-.5)*.2).toFixed(2);
+    if(i%97===5)rows.push(`${fmtT(t)},,${T.toFixed(1)},${PA},${F.toFixed(2)}`);   // missing generator value
+    else if(i===4000)rows.push(`${fmtT(t)},n/a,${T.toFixed(1)},${PA},${F.toFixed(2)}`); // non-numeric cell
+    else rows.push(`${fmtT(t)},${(P*1000).toFixed(0)},${T.toFixed(1)},${PA},${F.toFixed(2)}`);
+  }
+  rows.push(rows[5]);   // duplicate time stamp
+  return rows.join('\n');
+}
+
+/* ---------- parsing ---------- */
+function parseText(text){
+  const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  if(!lines.length)return{header:[],rows:[]};
+  const first=lines[0],sep=['\t',';',','].map(s=>[s,first.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const cells=l=>l.split(sep).map(c=>c.trim());
+  return{header:cells(first),rows:lines.slice(1).map(cells)};
+}
+function parseTime(v){
+  if(v==null||v==='')return null;
+  if(typeof v==='number'&&isFinite(v)){if(v>20000&&v<80000)return Math.round((v-25569)*864e5);return null}
+  const m=fa2en(v).trim().match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(!m)return null;
+  const [y,mo,d,h,mi,s]=[+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)];
+  if(y<1900)return 'jalali';
+  const t=Date.UTC(y,mo-1,d,h,mi,s);const x=new Date(t);
+  if(x.getUTCMonth()!==mo-1||x.getUTCDate()!==d||h>23||mi>59)return null;
+  return t;
+}
+const words=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w.length>1);
+function guess(h){
+  const vs=SCHEMA[S.unit].variables,hl=String(h).toLowerCase().trim();
+  const ex=vs.find(v=>v.name===hl);if(ex)return ex.name;
+  const ht=words(h);if(!ht.length)return '';
+  let best='',bs=0;
+  for(const v of vs){
+    const vt=words(v.name.replace(/_/g,' ')+' '+v.desc+' '+v.unit);
+    let hit=0;for(const w of ht)if(vt.some(x=>x===w||(w.length>=3&&x.startsWith(w))))hit++;
+    const sc=hit/ht.length+(v.required?.01:0)-(v.category==='static'?.02:0);
+    if(sc>bs){bs=sc;best=v.name}
+  }
+  return bs>=.6?best:'';
+}
+function setTable(tb,name){
+  S.table=tb;S.fileName=name||'';S.timeCol=0;S.map={};
+  tb.header.forEach((h,i)=>{if(i)S.map[i]=guess(h)});
+  const used=new Set();for(const i in S.map){if(used.has(S.map[i]))S.map[i]='';used.add(S.map[i])}
+}
+
+/* ---------- window logic (mirrors ingest.py) ---------- */
+function winErr(w,y){
+  if(w.kind==='year')return null;
+  const n={month:1,day:2,hour:3}[w.kind];
+  for(const part of [w.s,w.e]){
+    if(part[0]<1||part[0]>12||!Number.isInteger(part[0]))return 'ماه باید ۱ تا ۱۲ باشد';
+    if(n>=2&&(part[1]<1||part[1]>dim(y,part[0])||!Number.isInteger(part[1])))return `روز ${part[1]} برای ماه ${part[0]} سال ${y} نامعتبر است`;
+    if(n>=3&&(part[2]<0||part[2]>23||!Number.isInteger(part[2])))return 'ساعت باید ۰ تا ۲۳ باشد';
+  }
+  const b=bounds(w,y);if(b[1]<b[0])return `پایان بازه قبل از شروع است (${y})`;
+  return null;
+}
+function bounds(w,y){
+  if(w.kind==='year')return[Date.UTC(y,0,1),Date.UTC(y+1,0,1)-1];
+  const n={month:1,day:2,hour:3}[w.kind];
+  const f=p=>Date.UTC(y,p[0]-1,n>=2?p[1]:1,n>=3?p[2]:0);
+  const unit=w.kind==='month'?Date.UTC(y,w.e[0],1)-f(w.e):w.kind==='day'?MS.d:MS.h;
+  return[f(w.s),f(w.e)+unit-1];
+}
+const winFor=y=>S.R.per[y]||S.R.def;
+function rangeErrors(){
+  const R=S.R,out=[];
+  if(!(R.first>=1900&&R.last>=R.first))out.push('سال آخر نباید قبل از سال اول باشد');
+  else if(R.last-R.first>60)out.push('حداکثر ۶۰ سال');
+  else for(let y=R.first;y<=R.last;y++){const e=winErr(winFor(y),y);if(e){out.push(e);break}}
+  return out;
+}
+
+/* ---------- processing pipeline ---------- */
+function process(){
+  const tb=S.table;if(!tb||!tb.rows.length)return null;
+  const rep={rowsIn:tb.rows.length,unparsed:0,jalali:0,dups:0,outside:0,nonnum:{},unmapped:[],step:null,missing:0,rowsOut:0};
+  const cols=Object.keys(S.map).filter(i=>S.map[i]&&+i!==S.timeCol);
+  tb.header.forEach((h,i)=>{if(i!==S.timeCol&&!S.map[i])rep.unmapped.push(h)});
+  const off=S.tz==='tehran'?3.5*MS.h:0;
+  let recs=[];
+  for(const r of tb.rows){
+    const t=parseTime(r[S.timeCol]);
+    if(t==='jalali'){rep.jalali++;rep.unparsed++;continue}
+    if(t==null){rep.unparsed++;continue}
+    const vals={};
+    for(const i of cols){
+      const raw=r[i];let v=NaN;
+      if(raw!=null&&String(raw).trim()!==''){const x=Number(fa2en(raw));if(isFinite(x))v=x;else rep.nonnum[S.map[i]]=(rep.nonnum[S.map[i]]||0)+1}
+      vals[S.map[i]]=v;
+    }
+    recs.push([t-off,vals]);
+  }
+  recs.sort((a,b)=>a[0]-b[0]);
+  const ded=[];for(const r of recs){if(ded.length&&ded[ded.length-1][0]===r[0]){rep.dups++;ded[ded.length-1]=r}else ded.push(r)}
+  let kept=ded;
+  if(S.mode!=='online'){
+    const R=S.R,B={};
+    for(let y=R.first;y<=R.last;y++){const w=winFor(y);if(!winErr(w,y))B[y]=bounds(w,y)}
+    kept=ded.filter(r=>{const y=new Date(r[0]).getUTCFullYear(),b=B[y];return b&&r[0]>=b[0]&&r[0]<=b[1]});
+  }
+  rep.outside=ded.length-kept.length;rep.rowsOut=kept.length;
+  if(kept.length>1){
+    const d=[];for(let i=1;i<kept.length;i++)d.push(kept[i][0]-kept[i-1][0]);d.sort((a,b)=>a-b);
+    const med=d.length%2?d[(d.length-1)/2]:(d[d.length/2-1]+d[d.length/2])/2;rep.step=med/1000;
+    rep.missing=Math.max(0,Math.round((kept[kept.length-1][0]-kept[0][0])/med)+1-kept.length);
+  }
+  const tags=[...new Set(cols.map(i=>S.map[i]))];
+  return{rep,kept,tags};
+}
+
+/* ---------- chart ---------- */
+function chart(times,vals,label,unitNote){
+  const W=760,H=210,Rr=10,T=12,B=26;let L=44;
+  const idx=[];for(let i=0;i<times.length;i++)if(isFinite(vals[i]))idx.push(i);
+  if(idx.length<2)return `<div class="muted">داده‌ای برای نمودار نیست.</div>`;
+  const N=Math.min(idx.length,600),pts=[];
+  for(let k=0;k<N;k++){const a=Math.floor(k*idx.length/N),b=Math.max(a+1,Math.floor((k+1)*idx.length/N));let s=0,c=0,t=0;for(let j=a;j<b;j++){s+=vals[idx[j]];t+=times[idx[j]];c++}pts.push([t/c,s/c])}
+  const x0=times[idx[0]],x1=times[idx[idx.length-1]];
+  let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));if(hi-lo<1e-9){hi+=1;lo-=1}
+  const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+  L=Math.max(44,String(Math.round(Math.max(Math.abs(lo),Math.abs(hi)))).length*7+26);
+  const X=t=>L+(t-x0)/(x1-x0||1)*(W-L-Rr),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  const d=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  let g='';for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=Y(v);g+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--mono)">${v.toFixed(Math.abs(hi)<10?2:1)}</text>`}
+  const ys=new Date(x0).getUTCFullYear(),ye=new Date(x1).getUTCFullYear();let yl='';
+  for(let y=ys+1;y<=ye;y++){const x=X(Date.UTC(y,0,1));if(x>L&&x<W-Rr)yl+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="var(--line)" stroke-dasharray="3 3"/>`}
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${g}${yl}<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+  <text x="${L}" y="${H-8}" font-size="11" fill="var(--muted)" font-family="var(--mono)">${fmtT(x0)}</text><text x="${W-Rr}" y="${H-8}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--mono)">${fmtT(x1)}</text></svg>`;
+}
+
+/* ---------- UI: left column ---------- */
+const L=document.getElementById('left'),Rt=document.getElementById('right');
+function winEditor(key,w,y){
+  const kinds=[['year','کل سال'],['month','ماه'],['day','روز'],['hour','ساعت']];
+  const n={month:1,day:2,hour:3}[w.kind]||0;
+  const lab=['ماه','روز','ساعت'];
+  const inp=(p,i,v,mx)=>`<label class="f">${lab[i]}<input class="n" type="number" inputmode="numeric" value="${v}" data-w="${key}" data-f="${p}${i}" aria-label="${p==='s'?'از':'تا'} ${lab[i]}"></label>`;
+  let h=`<label class="f">نوع بازه<select data-w="${key}" data-f="kind">${kinds.map(k=>`<option value="${k[0]}" ${k[0]===w.kind?'selected':''}>${k[1]}</option>`).join('')}</select></label>`;
+  if(n){
+    h+=`<div class="row"><span class="muted">از</span>${Array.from({length:n},(_,i)=>inp('s',i,w.s[i])).join('')}</div>`;
+    h+=`<div class="row"><span class="muted">تا</span>${Array.from({length:n},(_,i)=>inp('e',i,w.e[i])).join('')}</div>`;
+  }
+  return h;
+}
+function renderLeft(){
+  let h='';
+  if(S.mode!=='online')h+=`<div class="card"><h2>نوع واحد</h2><label class="f">واحد مورد تحلیل<select id="unit">${Object.keys(SCHEMA).map(u=>`<option value="${u}" ${u===S.unit?'selected':''}>${UNIT_FA[u]} (${u})</option>`).join('')}</select></label><p class="muted">نوع واحد، فهرست تگ‌ها و فرم مقادیر مرجع را تعیین می‌کند. داده و دکمهٔ نمونه فقط برای توربین گازی‌اند.</p></div>`;
+  if(S.mode==='manual'){
+    h+=`<div class="card"><h2>ورود دستی</h2>
+    <p class="muted">جدول را بچسبانید (ستون اول زمان، سطر اول نام ستون‌ها؛ جداکننده: ویرگول، نقطه‌ویرگول یا Tab) یا ردیف را با فرم اضافه کنید.</p>
+    <textarea id="txt" aria-label="جدول داده" spellcheck="false"></textarea>
+    <div class="row"><button id="useSample">بارگذاری داده نمونه</button><button id="clearTxt">پاک کردن</button></div>
+    <h3>افزودن یک ردیف</h3>
+    <div class="row"><label class="f">زمان<input type="datetime-local" id="rt" class="ltr"></label>
+    <label class="f">توان kW<input type="number" id="rp" class="n" step="any" style="width:80px"></label>
+    <label class="f">دما °C<input type="number" id="rtm" class="n" step="any"></label>
+    <label class="f">فشار kPa<input type="number" id="rpa" class="n" step="any"></label>
+    <label class="f">سوخت kg/s<input type="number" id="rf" class="n" step="any"></label>
+    <button id="addRow">افزودن</button></div></div>`;
+  }else if(S.mode==='excel'){
+    h+=`<div class="card"><h2>فایل اکسل یا CSV</h2>
+    <div class="drop" id="drop">فایل xlsx، xls یا csv را اینجا رها کنید<br><input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" aria-label="انتخاب فایل" style="margin-top:8px"></div>
+    <div class="row"><button id="useSample2">بارگذاری فایل نمونه</button></div>
+    <div id="fileInfo" class="muted">${S.fileName?esc(S.fileName):'فایلی انتخاب نشده است.'}</div></div>`;
+  }else{
+    const lv=S.live;
+    h+=`<div class="card"><h2>اتصال به سیستم نیروگاه</h2>
+    <p class="muted">در حالت آنلاین بازه مطرح نیست و همیشه آخرین داده نمایش داده می‌شود. اتصال زیر شبیه‌سازی است؛ آداپتور واقعی OPC UA یا MQTT هنوز ساخته نشده است.</p>
+    <label class="f">پروتکل<select id="proto"><option>OPC UA</option><option>MQTT</option><option>REST تاریخچه‌نگار</option></select></label>
+    <label class="f">نشانی<input type="text" id="ep" class="ltr" value="opc.tcp://plant-gateway:4840" aria-label="نشانی"></label>
+    <div class="row"><label class="f">سقف ردیف بافر<input type="number" id="maxrows" class="n" style="width:90px" value="${lv?lv.max:600}" min="10" step="10"></label>
+    <label class="f">گام نمونه‌برداری (پیش‌فرض ۱ ثانیه، قابل تغییر)<span class="row"><input type="number" id="stepsec" class="n" value="1" min="1" style="width:80px"><select id="stepunit" aria-label="واحد گام"><option value="1">ثانیه</option><option value="60">دقیقه</option><option value="3600">ساعت</option></select></span></label></div>
+    <div class="row">${lv&&lv.timer?`<button id="disc">قطع اتصال</button>`:`<button id="conn" class="pri">اتصال (شبیه‌سازی)</button>`}
+    <span class="muted"><span class="dot ${lv&&lv.timer?'live':''}"></span>${lv&&lv.timer?'متصل':'قطع'}</span></div></div>`;
+  }
+  /* mapping + tz */
+  if(S.mode!=='online'&&S.table){
+    h+=`<div class="card"><h2>ستون‌ها و تگ‌ها</h2>
+    <div class="row"><label class="f">ستون زمان<select id="tcol">${S.table.header.map((c,i)=>`<option value="${i}" ${i===S.timeCol?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="f">منطقهٔ زمانی داده<select id="tz"><option value="utc" ${S.tz==='utc'?'selected':''}>بدون تبدیل (UTC)</option><option value="tehran" ${S.tz==='tehran'?'selected':''}>تهران (+۳:۳۰)</option></select></label></div>
+    <table><tr><th>ستون</th><th>تگ</th></tr>${S.table.header.map((c,i)=>i===S.timeCol?'':`<tr><td>${esc(c)}</td><td><select data-map="${i}" aria-label="تگ ${esc(c)}"><option value="">نادیده</option>${SCHEMA[S.unit].variables.map(v=>`<option value="${v.name}" title="${esc(v.desc)} (${v.unit})" ${S.map[i]===v.name?'selected':''}>${v.name}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`;
+  }
+  /* range */
+  if(S.mode!=='online'){
+    const R=S.R,errs=rangeErrors(),years=[];for(let y=R.first;y<=R.last&&y-R.first<=60;y++)years.push(y);
+    h+=`<div class="card"><h2>بازهٔ زمانی</h2>
+    <div class="row"><label class="f">سال اول<input type="number" class="n" id="y1" value="${R.first}" style="width:80px"></label>
+    <label class="f">سال آخر<input type="number" class="n" id="y2" value="${R.last}" style="width:80px"></label></div>
+    <h3>بازهٔ پیش‌فرض همهٔ سال‌ها</h3><div class="row" style="align-items:end">${winEditor('def',R.def,R.first)}</div>
+    ${errs.length?'':years.length<=12?`<h3>بازهٔ جدا برای هر سال (اختیاری)</h3>`+years.map(y=>`<div class="card" style="padding:8px 10px;gap:6px;background:var(--canvas)"><label class="row"><input type="checkbox" data-per="${y}" ${R.per[y]?'checked':''}> سال ${y} بازهٔ جدا دارد</label>${R.per[y]?`<div class="row" style="align-items:end">${winEditor(String(y),R.per[y],y)}</div>`:''}</div>`).join(''):'<div class="muted">برای بیش از ۱۲ سال فقط بازهٔ پیش‌فرض نمایش داده می‌شود.</div>'}
+    ${errs.map(e=>`<div class="msg crit">▲ ${esc(e)}</div>`).join('')}
+    <p class="muted">تاریخ‌ها میلادی‌اند و ابتدا و انتهای بازه هر دو شامل می‌شوند.</p></div>`;
+  }
+  const keep=document.activeElement&&document.activeElement.id;
+  L.innerHTML=h;bindLeft();
+  if(S.mode==='manual'){const t=document.getElementById('txt');if(t)t.value=S.text}
+}
+
+function bindLeft(){
+  const q=id=>document.getElementById(id),on=(id,ev,fn)=>{const e=q(id);if(e)e.addEventListener(ev,fn)};
+  on('txt','input',e=>{S.text=e.target.value;S.table=parseText(S.text);if(!S.fileName||true){const old=S.map;S.timeCol=0;S.map={};S.table.header.forEach((h,i)=>{if(i)S.map[i]=old[i]!==undefined?old[i]:guess(h)})}update(false)});
+  on('useSample','click',()=>{S.text=sampleText();S.R.first=2022;S.R.last=2023;setTable(parseText(S.text),'');renderLeft();update()});
+  on('clearTxt','click',()=>{S.text='';S.table=null;renderLeft();update()});
+  on('addRow','click',()=>{const t=q('rt').value;if(!t)return;
+    const line=[t.replace('T',' '),q('rp').value,q('rtm').value,q('rpa').value,q('rf').value].join(',');
+    if(!S.text.trim())S.text='time,Gen power kW,Ambient temp C,Ambient pressure kPa,Fuel flow kg/s';
+    S.text+='\n'+line;S.table=parseText(S.text);const old=S.map;S.map={};S.table.header.forEach((h,i)=>{if(i)S.map[i]=old[i]!==undefined?old[i]:guess(h)});renderLeft();update()});
+  on('useSample2','click',()=>{S.R.first=2022;S.R.last=2023;setTable(parseText(sampleText()),'نمونه-داده.csv (ساختگی)');renderLeft();update()});
+  const loadFile=f=>{
+    if(!f)return;const name=f.name,rd=new FileReader();
+    if(/\.(csv|txt)$/i.test(name)){rd.onload=()=>{setTable(parseText(rd.result),name);autoRange();renderLeft();update()};rd.readAsText(f)}
+    else{rd.onload=()=>{try{
+      const wb=XLSX.read(rd.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
+      const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+      setTable({header:a[0].map(String),rows:a.slice(1).filter(r=>r.some(c=>c!==''))},name+' · '+wb.SheetNames[0]);autoRange();renderLeft();update()}catch(e){S.fileName='خواندن فایل ممکن نشد: '+e.message;renderLeft()}};rd.readAsArrayBuffer(f)}
+  };
+  on('file','change',e=>loadFile(e.target.files[0]));
+  const dz=q('drop');if(dz){['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+    ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));dz.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]))}
+  on('unit','change',e=>{S.unit=e.target.value;S.committed=null;S.an.json='';S.chartTag=null;
+    if(S.table){S.map={};S.table.header.forEach((h,i)=>{if(i!==S.timeCol)S.map[i]=guess(h)})}renderLeft();renderRight()});
+  on('tcol','change',e=>{S.timeCol=+e.target.value;S.map={};S.table.header.forEach((h,i)=>{if(i!==S.timeCol)S.map[i]=guess(h)});renderLeft();update()});
+  on('tz','change',e=>{S.tz=e.target.value;update()});
+  L.querySelectorAll('select[data-map]').forEach(s=>s.addEventListener('change',e=>{S.map[+s.dataset.map]=e.target.value;update()}));
+  on('y1','change',e=>{S.R.first=parseInt(e.target.value)||S.R.first;prune();renderLeft();update()});
+  on('y2','change',e=>{S.R.last=parseInt(e.target.value)||S.R.last;prune();renderLeft();update()});
+  L.querySelectorAll('[data-w]').forEach(el=>el.addEventListener('change',()=>{
+    const key=el.dataset.w,w=key==='def'?S.R.def:S.R.per[key],f=el.dataset.f;
+    if(f==='kind'){w.kind=el.value;if(w.kind==='year'){w.s=[1,1,0];w.e=[12,31,23]}}
+    else{const p=f[0]==='s'?w.s:w.e,i=+f[1];p[i]=el.value===''?NaN:+el.value}
+    renderLeft();update()}));
+  L.querySelectorAll('[data-per]').forEach(el=>el.addEventListener('change',()=>{
+    const y=el.dataset.per;if(el.checked)S.R.per[y]=JSON.parse(JSON.stringify(S.R.def));else delete S.R.per[y];renderLeft();update()}));
+  on('conn','click',connect);on('disc','click',disconnect);
+}
+function prune(){for(const y in S.R.per)if(y<S.R.first||y>S.R.last)delete S.R.per[y]}
+function autoRange(){
+  if(!S.table)return;const ys=[];
+  for(const r of S.table.rows.slice(0,5000)){const t=parseTime(r[S.timeCol]);if(typeof t==='number')ys.push(new Date(t).getUTCFullYear())}
+  if(ys.length){S.R.first=Math.min(...ys);S.R.last=Math.max(...ys)}
+}
+
+/* ---------- online simulation ---------- */
+function connect(){
+  const max=Math.max(10,parseInt(document.getElementById('maxrows').value)||600),sec=Math.min(86400,Math.max(1,(parseFloat(document.getElementById('stepsec').value)||1)*(parseInt(document.getElementById('stepunit').value)||1)));
+  const lv={max,sec,buf:[],dups:0,rowsIn:0,timer:null};S.live=lv;
+  const gen=()=>{const t=Math.floor(Date.now()/1000/sec)*sec*1000,ph=t/20000;
+    const T=25+3*Math.sin(ph/3)+Math.random()*.2,P=105-0.5*Math.max(0,T-15)+Math.sin(ph)*.6+Math.random()*.2;
+    const rec=[t,{t_amb_c:T,p_el_kw:P*1000,fuel_flow_kg_s:P*10100/3600/47}];lv.rowsIn++;
+    if(lv.buf.length&&lv.buf[lv.buf.length-1][0]===t){lv.buf[lv.buf.length-1]=rec;lv.dups++}else lv.buf.push(rec);
+    while(lv.buf.length>lv.max)lv.buf.shift();renderRight()};
+  for(let i=60;i>0;i--){const t=Date.now()-i*sec*1000;lv.buf.push([Math.floor(t/1000/sec)*sec*1000,{t_amb_c:25+Math.sin(i/9),p_el_kw:105000+Math.sin(i/7)*500,fuel_flow_kg_s:6.27}])}
+  lv.timer=setInterval(gen,sec*1000);renderLeft();renderRight();
+}
+function disconnect(){if(S.live&&S.live.timer){clearInterval(S.live.timer);S.live.timer=null}renderLeft();renderRight()}
+
+/* ---------- right column ---------- */
+function update(full=true){renderRight();if(full===false)return}
+function renderRight(){
+  let h='';
+  if(S.mode==='online'){
+    const lv=S.live;
+    if(!lv){Rt.innerHTML=`<div class="card"><h2>آخرین داده</h2><p class="muted">پس از اتصال، آخرین مقادیر و نمودار روند اینجا نمایش داده می‌شود.</p></div>`;return}
+    const last=lv.buf[lv.buf.length-1],tg=Object.keys(last[1]);
+    if(!S.chartTag||!tg.includes(S.chartTag))S.chartTag=tg[0];
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>آخرین داده</h2><span class="muted"><span class="dot ${lv.timer?'live':''}"></span>${lv.timer?'به‌روز':'قطع'} · ${fmtT(last[0])}:${p2(new Date(last[0]).getUTCSeconds())}</span></div>
+    <div class="kpi">${tg.map(t=>`<div><span>${esc(vdesc(t))}</span><b>${last[1][t].toFixed(t==='p_el_kw'?0:2)}</b></div>`).join('')}</div>
+    <div class="kpi"><div><span>ردیف در بافر</span><b>${lv.buf.length}</b></div><div><span>دریافتی</span><b>${lv.rowsIn}</b></div><div><span>تکراری جایگزین‌شده</span><b>${lv.dups}</b></div></div>
+    <label class="f">نمودار<select id="ctag">${tg.map(t=>`<option value="${t}" ${t===S.chartTag?'selected':''}>${esc(vdesc(t))}</option>`).join('')}</select></label>
+    ${chart(lv.buf.map(r=>r[0]),lv.buf.map(r=>r[1][S.chartTag]),S.chartTag)}
+    <p class="muted">هیچ بازهٔ زمانی اعمال نمی‌شود. بافر فقط ${lv.max} ردیف آخر را نگه می‌دارد.</p></div>`;
+    Rt.innerHTML=h;const c=document.getElementById('ctag');if(c)c.addEventListener('change',e=>{S.chartTag=e.target.value;renderRight()});return;
+  }
+  if(!S.table||!S.table.rows.length){
+    Rt.innerHTML=`<div class="card"><h2>نتیجهٔ ورود</h2><p class="muted">داده‌ای وارد نشده است. «بارگذاری داده نمونه» را بزنید یا جدول خود را بچسبانید.</p></div>`;return;
+  }
+  const errs=rangeErrors(),P=errs.length?null:process();
+  if(!P){Rt.innerHTML=`<div class="card"><h2>نتیجهٔ ورود</h2><div class="msg crit">▲ بازهٔ زمانی را اصلاح کنید.</div></div>`;return}
+  const r=P.rep;
+  if(!P.tags.length){Rt.innerHTML=`<div class="card"><h2>نتیجهٔ ورود</h2><div class="msg warn">هیچ ستونی به تگ نگاشت نشده است.</div></div>`;return}
+  if(!S.chartTag||!P.tags.includes(S.chartTag))S.chartTag=P.tags[0];
+  const T=P.kept.map(x=>x[0]),V=P.kept.map(x=>x[1][S.chartTag]);
+  const stepTxt=r.step==null?'—':r.step>=3600?(r.step/3600)+' ساعت':r.step>=60?(r.step/60)+' دقیقه':r.step+' ثانیه';
+  const bad=Object.entries(r.nonnum);
+  h+=`<div class="card"><h2>گزارش ورود</h2><div class="kpi">
+    <div><span>ردیف ورودی</span><b>${r.rowsIn}</b></div><div><span>ردیف نهایی</span><b>${r.rowsOut}</b></div>
+    <div><span>خارج از بازه</span><b>${r.outside}</b></div><div><span>زمان نامعتبر</span><b>${r.unparsed}</b></div>
+    <div><span>زمان تکراری</span><b>${r.dups}</b></div><div><span>گام نمونه‌برداری</span><b>${stepTxt}</b></div>
+    <div><span>نمونهٔ گم‌شده</span><b>${r.missing}</b></div></div>
+    ${r.jalali?`<div class="msg warn">● ${r.jalali} ردیف تاریخ شمسی دارد. تاریخ شمسی پشتیبانی نمی‌شود؛ آن‌ها را به میلادی تبدیل کنید.</div>`:''}
+    ${bad.length?`<div class="msg warn">● سلول غیرعددی: ${bad.map(([t,n])=>`${esc(t)} (${n})`).join('، ')}</div>`:''}
+    ${r.unmapped.length?`<div class="msg info">ستون‌های نگاشت‌نشده: ${r.unmapped.map(esc).join('، ')}</div>`:''}
+    ${r.rowsOut===0?`<div class="msg crit">▲ هیچ ردیفی در بازهٔ انتخابی نیست.</div>`:`<div class="msg ok">● ${r.rowsOut} ردیف از ${fmtT(T[0])} تا ${fmtT(T[T.length-1])} آمادهٔ اعتبارسنجی است.</div>`}
+    <div class="row"><button class="pri" id="commit" ${r.rowsOut?'':'disabled'}>تأیید و ورود به تحلیل</button><span class="muted">${S.committed?`ثبت‌شده: ${S.committed.rows} ردیف`:''}</span></div></div>`+analysisCard(P);
+  if(r.rowsOut){
+    h+=`<div class="card"><div class="row" style="justify-content:space-between"><h2>نمودار</h2><label class="f" style="flex-direction:row;align-items:center;gap:6px">تگ<select id="ctag">${P.tags.map(t=>`<option value="${t}" ${t===S.chartTag?'selected':''}>${esc(vdesc(t))}</option>`).join('')}</select></label></div>
+    ${chart(T,V,S.chartTag)}</div>`;
+    const show=[...P.kept.slice(0,6),null,...P.kept.slice(-3)];
+    h+=`<div class="card"><h2>پیش‌نمایش</h2><div class="wide"><table><tr><th>زمان (UTC)</th>${P.tags.map(t=>`<th>${t}</th>`).join('')}</tr>
+    ${show.map(x=>x?`<tr><td class="ltr">${fmtT(x[0])}</td>${P.tags.map(t=>`<td class="num">${isFinite(x[1][t])?x[1][t]:'<span class="warn">NaN</span>'}</td>`).join('')}</tr>`:`<tr><td colspan="${P.tags.length+1}" class="muted">⋯</td></tr>`).join('')}</table></div></div>`;
+  }
+  Rt.innerHTML=h;
+  const c=document.getElementById('ctag');if(c)c.addEventListener('change',e=>{S.chartTag=e.target.value;renderRight()});
+  const cm=document.getElementById('commit');if(cm)cm.addEventListener('click',()=>{S.committed={rows:r.rowsOut,tags:P.tags,P};S.an.json='';renderRight();const a=document.getElementById('an');if(a)a.scrollIntoView({behavior:'smooth',block:'start'})});
+  bindAnalysis(P);bindResult();
+}
+
+/* ---------- analysis request (form generated from SCHEMA) ---------- */
+const refv=()=>S.an.ref[S.unit]||(S.an.ref[S.unit]={});
+const filled=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
+function gate(P){
+  const sc=SCHEMA[S.unit],a=S.an,R=refv(),have=new Set(P.tags);
+  const missing=sc.required_columns.filter(c=>!have.has(c));
+  const constNeed=missing.filter(c=>sc.constant_ok.includes(c)),hard=missing.filter(c=>!sc.constant_ok.includes(c));
+  const constMiss=constNeed.filter(c=>!filled(a.consts[c])||!isFinite(parseFloat(a.consts[c])));
+  const refMiss=sc.reference.filter(f=>f.required&&!(f.kind==='number'?filled(R[f.name])&&isFinite(parseFloat(R[f.name])):filled(R[f.name])));
+  return{sc,missing,constNeed,hard,constMiss,refMiss,blocked:!!(hard.length||constMiss.length||refMiss.length)};
+}
+function gateHtml(g){
+  const out=[];
+  g.sc.required_columns.forEach(c=>{const ok=!g.missing.includes(c)||(g.constNeed.includes(c)&&!g.constMiss.includes(c));out.push(`<span class="${ok?'ok':'crit'}">${ok?'●':'▲'} ${c}</span>`)});
+  let h=`<div>${out.join(' &nbsp; ')}</div>`;
+  if(g.hard.length)h+=`<div class="msg crit">▲ ستون لازم نگاشت نشده: ${g.hard.join('، ')}</div>`;
+  if(g.constMiss.length)h+=`<div class="msg warn">● مقدار ثابت لازم: ${g.constMiss.join('، ')}</div>`;
+  if(g.refMiss.length)h+=`<div class="msg warn">● مقدار مرجع لازم: ${g.refMiss.map(f=>f.name).join('، ')}</div>`;
+  return h;
+}
+function refField(f,R){
+  const v=R[f.name],help=esc(f.help||'');
+  const label=`<span class="ltr" style="direction:ltr;text-align:start">${f.name}${f.required?' <b class="crit">*</b>':''}</span><span class="muted" style="font-size:11.5px">${help}</span>`;
+  let ctl;
+  if(f.kind==='range'){const d=f.default||['',''],cur=Array.isArray(v)?v:['',''];
+    ctl=`<span class="row"><input class="n" type="number" step="any" data-rr="${f.name}" data-i="0" value="${cur[0]??''}" placeholder="${d[0]}" aria-label="${f.name} از"><input class="n" type="number" step="any" data-rr="${f.name}" data-i="1" value="${cur[1]??''}" placeholder="${d[1]}" aria-label="${f.name} تا"></span>`}
+  else if(f.kind==='curve')ctl=`<textarea data-rc="${f.name}" style="min-height:54px" placeholder='${esc(JSON.stringify(f.default))}' aria-label="${f.name}">${esc(v??'')}</textarea>`;
+  else if(f.kind==='text')ctl=`<input type="text" data-rt="${f.name}" value="${esc(v??'')}" placeholder="${esc(f.default??'')}" aria-label="${f.name}">`;
+  else ctl=`<input type="number" step="any" class="ltr" data-rn="${f.name}" value="${v??''}" placeholder="${f.default??''}" aria-label="${f.name}">`;
+  return `<label class="f" style="gap:3px">${label}${ctl}</label>`;
+}
+function analysisCard(P){
+  if(!S.committed)return '';
+  const a=S.an,g=gate(P),sc=g.sc,R=refv();
+  const refs=sc.reference.slice().sort((x,y)=>(y.required-x.required));
+  const cin=(k,l,u)=>`<label class="f">${l}<input class="n" type="number" step="any" style="width:110px" data-c="${k}" value="${a.consts[k]??''}" aria-label="${l}"></label>`;
+  return `<div class="card" id="an"><h2>تحلیل ${UNIT_FA[S.unit]}</h2>
+  <p class="muted">مقدار مرجع و حدود را خودتان تعیین می‌کنید. فیلدهای ستاره‌دار الزامی‌اند؛ برای بقیه، اگر خالی بماند مقدار پیش‌فرض ماژول (خاکستری) استفاده می‌شود.${sc.reference_required?'':' برای این واحد مقدار مرجع اختیاری است.'}</p>
+  ${S.unit==='GT'?`<div class="row"><button id="gtsample">پر کردن با مقادیر نمونه (GT)</button><span class="muted">فقط برای دیدن کار فرم؛ مقدار واقعی واحد را وارد کنید.</span></div>`:''}
+  <h3>مقادیر مرجع</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px">${refs.map(f=>refField(f,R)).join('')}</div>
+  ${g.constNeed.length?`<h3>مقادیر ثابت (به‌جای ستون)</h3><div class="row">${g.constNeed.map(c=>cin(c,c)).join('')}</div>`:''}
+  <h3>قیمت‌ها (اختیاری؛ در صورت خالی بودن ماژول عدد ۱ فرض می‌کند)</h3>
+  <div class="row">${[['fuel_per_gj','سوخت به ازای GJ'],['electricity_per_kwh','برق به ازای kWh'],['water_per_m3','آب به ازای m³']].map(([k,l])=>`<label class="f">${l}<input class="n" type="number" step="any" style="width:100px" data-pr="${k}" value="${a.prices[k]??''}" aria-label="${l}"></label>`).join('')}</div>
+  <h3>اجرا</h3>
+  <div class="row"><label class="f">کمینه مقدار ستون بار برای پایداری<input class="n" type="number" step="any" style="width:110px" id="minload" value="${a.minLoad}" placeholder="1"></label>
+  <label class="f">فیلتر حالت پایدار<select id="steady"><option value="auto" ${a.steady==='auto'?'selected':''}>خودکار${sc.steady_default===false?' (برای این واحد خاموش)':''}</option><option value="off" ${a.steady==='off'?'selected':''}>خاموش</option><option value="on" ${a.steady==='on'?'selected':''}>روشن</option></select></label>
+  ${sc.extra_kwargs.map(k=>`<label class="f">${k}<input class="n" type="number" step="any" style="width:100px" data-ex="${k}" value="${a.extra[k]??''}"></label>`).join('')}
+  <label class="f">خروجی<select id="period"><option value="" ${!a.period?'selected':''}>یک نتیجه برای کل داده</option><option value="year" ${a.period==='year'?'selected':''}>روند سالانه</option><option value="month" ${a.period==='month'?'selected':''}>روند ماهانه</option><option value="day" ${a.period==='day'?'selected':''}>روند روزانه</option></select></label></div>
+  <div id="gate">${gateHtml(g)}</div>
+  <div class="row"><button class="pri" id="mk" ${g.blocked?'disabled':''}>ساخت درخواست تحلیل</button></div>
+  ${a.json?`<h3>درخواست JSON (${(a.json.length/1024).toFixed(0)} KB)</h3><textarea id="reqjson" readonly aria-label="درخواست JSON" style="min-height:90px"></textarea>
+  <div class="row"><button id="cpjson">کپی</button>${SERVED?`<button class="pri" id="runan">اجرای تحلیل روی سرور</button><span id="runst" class="muted"></span>`:`<span class="muted">برای اجرای مستقیم، صفحه را با <span class="ltr">python -m powerplant.api --serve</span> باز کنید.</span>`}</div>
+  <div class="msg info" style="direction:ltr;text-align:left;font-family:var(--mono)">1) save as request.json<br>2) python -m powerplant.api request.json<br>or: python -m powerplant.api --serve 8080 &nbsp;→ POST /analyze (GET /schema)</div>
+  <p class="muted">پاسخ شامل گزارش ورود، شاخص‌ها، شکاف، عدم قطعیت، تشخیص‌ها و مفروضات است. این صفحه نمی‌تواند مستقیم به سرور شما وصل شود؛ درخواست را کپی و اجرا کنید.</p>`:''}</div>${resultCard()}`;
+}
+function buildRequest(P){
+  const a=S.an,g=gate(P),sc=g.sc,R=refv(),cols=P.tags,ref={};
+  for(const f of sc.reference){
+    const v=R[f.name];if(!filled(v)&&!Array.isArray(v))continue;
+    if(f.kind==='number'){const x=parseFloat(v);if(isFinite(x))ref[f.name]=x}
+    else if(f.kind==='text')ref[f.name]=String(v).trim();
+    else if(f.kind==='range'){if(Array.isArray(v)&&filled(v[0])&&filled(v[1]))ref[f.name]=[parseFloat(v[0]),parseFloat(v[1])]}
+    else if(f.kind==='curve'){try{ref[f.name]=JSON.parse(v)}catch(e){return {error:`${f.name}: JSON معتبر نیست`}}}
+  }
+  const rows=P.kept.map(r=>[new Date(r[0]).toISOString().slice(0,19).replace('T',' '),...cols.map(t=>{const v=r[1][t];return isFinite(v)?v:null})]);
+  const req={unit_type:S.unit,data:{columns:['timestamp',...cols],rows},reference:ref,periods:a.period||null,options:{}};
+  const st={};for(const c of g.constNeed)st[c]=parseFloat(a.consts[c]);if(Object.keys(st).length)req.static=st;
+  const pr={};for(const k in a.prices)if(filled(a.prices[k]))pr[k]=parseFloat(a.prices[k]);if(Object.keys(pr).length)req.prices=pr;
+  if(filled(a.minLoad))req.options.min_load=parseFloat(a.minLoad);
+  if(a.steady==='off')req.options.steady=false;else if(a.steady==='on')req.options.steady=true;
+  const ex={};for(const k of sc.extra_kwargs)if(filled(a.extra[k]))ex[k]=parseFloat(a.extra[k]);if(Object.keys(ex).length)req.analysis=ex;
+  return {json:JSON.stringify(req)};
+}
+function bindAnalysis(P){
+  const q=s=>document.querySelector(s),all=s=>document.querySelectorAll(s),R=refv(),a=S.an;
+  const upd=()=>{const g=gate(P),gt=document.getElementById('gate'),mk=document.getElementById('mk');if(gt)gt.innerHTML=gateHtml(g);if(mk)mk.disabled=g.blocked;a.json=''};
+  const bind=(sel,fn)=>all(sel).forEach(el=>el.addEventListener('input',()=>{fn(el);upd()}));
+  bind('[data-rn]',el=>R[el.dataset.rn]=el.value);bind('[data-rt]',el=>R[el.dataset.rt]=el.value);bind('[data-rc]',el=>R[el.dataset.rc]=el.value);
+  bind('[data-rr]',el=>{const n=el.dataset.rr;if(!Array.isArray(R[n]))R[n]=['',''];R[n][+el.dataset.i]=el.value});
+  bind('[data-c]',el=>a.consts[el.dataset.c]=el.value);bind('[data-pr]',el=>a.prices[el.dataset.pr]=el.value);bind('[data-ex]',el=>a.extra[el.dataset.ex]=el.value);
+  const ml=document.getElementById('minload');if(ml)ml.addEventListener('input',()=>{a.minLoad=ml.value;a.json=''});
+  const stl=document.getElementById('steady');if(stl)stl.addEventListener('change',()=>{a.steady=stl.value;a.json=''});
+  const pe=document.getElementById('period');if(pe)pe.addEventListener('change',()=>{a.period=pe.value;a.json=''});
+  const keep=()=>{const x=document.getElementById('an');if(x)x.scrollIntoView({block:'nearest'})};
+  const gs=document.getElementById('gtsample');if(gs)gs.addEventListener('click',()=>{
+    Object.assign(R,{rated_power_iso_kw:'120000',design_hr_iso_kj_kwh:'10000',dp_inlet_ref_pa:'800',dp_exhaust_ref_pa:'1500'});
+    a.consts.fuel_lhv_kj_kg='47500';a.prices.fuel_per_gj='2';a.minLoad='10000';a.json='';renderRight();keep()});
+  const mk=document.getElementById('mk');if(mk)mk.addEventListener('click',()=>{
+    const r=buildRequest(P);if(r.error){document.getElementById('gate').innerHTML+=`<div class="msg crit">▲ ${esc(r.error)}</div>`;return}
+    a.json=r.json;renderRight();keep()});
+  const rj=document.getElementById('reqjson');if(rj){rj.value=a.json}
+  const ra=document.getElementById('runan');if(ra)ra.addEventListener('click',async()=>{const st=document.getElementById('runst');ra.disabled=true;st.textContent='در حال تحلیل…';
+    try{const r=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:a.json});const o=await r.json();RV.text=JSON.stringify(o);RV.obj=o;RV.err='';st.textContent='';
+      const rv=document.getElementById('rv');if(rv)rv.outerHTML=resultCard();bindResult();const n=document.getElementById('rv');if(n)n.scrollIntoView({behavior:'smooth',block:'start'})}
+    catch(e){st.textContent='خطا در اتصال: '+e.message}ra.disabled=false});
+  const cp=document.getElementById('cpjson');if(cp)cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(a.json);cp.textContent='کپی شد'}catch(e){rj.select();cp.textContent='متن انتخاب شد؛ Ctrl+C'}});
+}
+
+
+/* ---------- result viewer ---------- */
+const SAMPLE_RESP="{\"ok\":true,\"mode\":\"single\",\"unit_type\":\"GT\",\"report\":{\"n_rows\":17520,\"warnings\":[\"steady-state not applied: sampling step above 15 min or unknown\",\"catalogue-required columns absent (the module decides whether it can still run): p_comp_out_kpa, t_comp_out_c, t_exhaust_c\"],\"unit_type\":\"GT\",\"step_seconds\":3600.0,\"missing_required\":[\"p_comp_out_kpa\",\"t_comp_out_c\",\"t_exhaust_c\"],\"substituted\":182,\"steady_applied\":false,\"n_steady\":null,\"n_usable\":17517,\"n_used\":17517},\"summary\":{\"p_el_kw\":102462.4581549352,\"eta_th\":0.3526894604995903,\"hr_kj_kwh\":10207.342020185133,\"p_corr_amb_kw\":108367.59660974953,\"load_frac\":0.9030633050812462,\"p_corr_iso_kw\":108367.59660974953,\"hr_corr_amb_kj_kwh\":10122.738150112516,\"hr_corr_iso_kj_kwh\":10122.738150112516,\"f_p_dp\":1.0,\"f_h_dp\":1.0},\"n_used\":17517,\"gap\":{\"load_frac\":0.9030633050812462,\"hr_ref_design_kj_kwh\":10096.936694918755,\"hr_corr_amb_kj_kwh\":10122.738150112516,\"hr_gap_total_kj_kwh\":25.801455193761285,\"hr_gap_dp_kj_kwh\":0.0,\"hr_gap_degradation_kj_kwh\":25.801455193761285,\"hr_gap_inherent_kj_kwh\":null,\"hr_gap_recoverable_kj_kwh\":null,\"p_gap_total_kw\":11632.403390250474,\"p_gap_dp_kw\":0.0,\"p_gap_degradation_kw\":11632.403390250474,\"p_gap_inherent_kw\":null,\"fuel_excess_gj_yr\":21149.444185017608,\"fuel_controllable_gj_yr\":0.0,\"fuel_excess_cost_yr\":42298.888370035216,\"fuel_controllable_cost_yr\":0.0,\"co2_excess_t_yr\":1186.4838187794878,\"co2_controllable_t_yr\":0.0,\"power_loss_dp_mwh_yr\":0.0,\"power_loss_dp_value_yr\":0.0},\"uncertainty\":{\"eta_th_u95\":0.0026011218469765927,\"hr_u95_kj_kwh\":75.28022042580027,\"rel_u95\":0.0073751051230509165},\"diagnoses\":[],\"correction_source\":\"generic\"}";
+const RV={text:'',err:''};
+const SERVED=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const fmt=v=>{if(v===null||v===undefined)return '—';if(typeof v==='number'){const a=Math.abs(v);return a>=1000?v.toLocaleString('en',{maximumFractionDigits:0}):a>=1?v.toLocaleString('en',{maximumFractionDigits:3}):v.toPrecision(3)}return esc(String(v))};
+function kv(o,title){const e=Object.entries(o||{}).filter(([k,v])=>typeof v!=='object'||v===null);if(!e.length)return '';
+  return `<h3>${title}</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px">${e.map(([k,v])=>`<div style="border:1px solid var(--bd,#8884);border-radius:8px;padding:6px 10px"><div class="muted ltr" style="font-size:11.5px;direction:ltr;text-align:start">${esc(k)}</div><b class="ltr" style="direction:ltr;display:block;text-align:start">${fmt(v)}</b></div>`).join('')}</div>`}
+function list(a,title){if(!a||!a.length)return '';return `<h3>${title}</h3><ul>${a.map(x=>`<li>${esc(typeof x==='string'?x:JSON.stringify(x))}</li>`).join('')}</ul>`}
+function trend(t,col){const v=t.map(r=>r[col]).filter(x=>typeof x==='number'&&isFinite(x));if(v.length<2)return '';
+  const W=560,H=120,mn=Math.min(...v),mx=Math.max(...v),sp=(mx-mn)||1;
+  const pts=t.map((r,i)=>typeof r[col]==='number'?`${(10+i*(W-20)/(t.length-1)).toFixed(1)},${(H-14-(r[col]-mn)/sp*(H-28)).toFixed(1)}`:null).filter(Boolean).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="روند ${esc(col)}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/><text x="4" y="12" font-size="10" fill="currentColor">${fmt(mx)}</text><text x="4" y="${H-2}" font-size="10" fill="currentColor">${fmt(mn)}</text></svg>`}
+function resultHtml(r){
+  if(!r.ok)return `<div class="msg crit">▲ ${esc(r.error||JSON.stringify(r))}</div>`;
+  let h=`<div class="msg info">واحد ${esc(r.unit_type)} · حالت ${esc(r.mode)}${r.level?' · '+esc(r.level):''}</div>`;
+  if(r.mode==='periods'&&r.table){
+    const cols=Object.keys(r.table[0]||{}).filter(k=>!['period','note'].includes(k)&&r.table.some(x=>typeof x[k]==='number'));
+    const c=RV.col&&cols.includes(RV.col)?RV.col:(cols.find(k=>!/^n_/.test(k))||cols[0]);RV.col=c;
+    h+=`<label class="f">ستون روند<select id="rvcol">${cols.map(k=>`<option ${k===c?'selected':''}>${esc(k)}</option>`).join('')}</select></label>${trend(r.table,c)}`;
+    h+=`<div style="overflow:auto;max-height:320px"><table class="ltr" style="direction:ltr;font-size:12px;border-collapse:collapse"><tr>${['period',...cols].map(k=>`<th style="padding:2px 8px;text-align:start">${esc(k)}</th>`).join('')}</tr>${r.table.map(x=>`<tr><td style="padding:2px 8px">${esc(String(x.period).slice(0,10))}</td>${cols.map(k=>`<td style="padding:2px 8px">${fmt(x[k])}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    return h;
+  }
+  if(r.report){h+=kv(r.report,'گزارش ورود');h+=list(r.report.warnings,'هشدارها')}
+  h+=kv(r.summary,'شاخص‌ها');h+=kv(r.gap,'شکاف و پتانسیل بهبود');h+=kv(r.uncertainty,'عدم قطعیت');
+  h+=list(r.diagnoses,'تشخیص‌ها');h+=list(r.assumptions,'مفروضات');
+  if(r.correction_source)h+=`<p class="muted">منبع منحنی‌های تصحیح: ${esc(r.correction_source)}${r.correction_source==='generic'?' (عمومی؛ برای نتیجهٔ دقیق منحنی سازنده لازم است)':''}</p>`;
+  return h;
+}
+function resultCard(){
+  let body='';if(RV.err)body=`<div class="msg crit">▲ ${esc(RV.err)}</div>`;
+  else if(RV.obj)body=resultHtml(RV.obj);
+  return `<div class="card" id="rv"><h2>نمایش نتیجهٔ تحلیل</h2><p class="muted">خروجی JSON دستور <span class="ltr">python -m powerplant.api request.json</span> را اینجا بچسبانید.</p>
+  <textarea id="rvtxt" style="min-height:70px" placeholder='{"ok":true,...}' aria-label="پاسخ JSON">${esc(RV.text)}</textarea>
+  <div class="row"><button class="pri" id="rvshow">نمایش</button><button id="rvsample">پاسخ نمونه (GT، داده نمونه)</button></div><div id="rvout">${body}</div></div>`;
+}
+function bindResult(){
+  const t=document.getElementById('rvtxt');if(!t)return;
+  const show=()=>{RV.text=t.value;RV.err='';try{RV.obj=JSON.parse(RV.text)}catch(e){RV.obj=null;RV.err='JSON معتبر نیست: '+e.message}document.getElementById('rvout').innerHTML=RV.err?`<div class="msg crit">▲ ${esc(RV.err)}</div>`:resultHtml(RV.obj);bindCol()};
+  const bindCol=()=>{const c=document.getElementById('rvcol');if(c)c.addEventListener('change',()=>{RV.col=c.value;document.getElementById('rvout').innerHTML=resultHtml(RV.obj);bindCol()})};
+  document.getElementById('rvshow').addEventListener('click',show);
+  document.getElementById('rvsample').addEventListener('click',()=>{t.value=SAMPLE_RESP;show()});
+  bindCol();
+}
+
+/* ---------- modes + boot ---------- */
+document.getElementById('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  S.mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));
+  if(S.mode==='excel'&&!S.fileName&&S.table){S.fileName='داده نمونه (ساختگی)'}
+  renderLeft();renderRight()});
+S.text=sampleText();setTable(parseText(S.text),'');
+renderLeft();renderRight();
+</script>
