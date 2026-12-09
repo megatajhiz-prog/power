@@ -258,6 +258,15 @@ def _frame(data: Dict[str, Any], static: Dict[str, Any]) -> pd.DataFrame:
 def handle(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Run an analysis request. Never raises for user errors: returns {"ok": False, "error": ...}."""
     try:
+        kind = payload.get("analysis_kind")
+        if kind in ("emissions", "effluent"):
+            from . import api_env
+            try:
+                return _clean(getattr(api_env, kind)(payload, _frame))
+            except api_env.EnvError as err:
+                raise ApiError(str(err))
+        if kind not in (None, "efficiency"):
+            raise ApiError(f"analysis_kind {kind!r} unknown; use efficiency, emissions or effluent")
         ut = payload.get("unit_type")
         if ut not in ANALYZERS:
             raise ApiError(f"unit_type {ut!r} is not available; available: {sorted(ANALYZERS)}")

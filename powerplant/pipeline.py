@@ -101,7 +101,7 @@ def run(df: pd.DataFrame, unit_type: str, analyze: Callable[..., Any], *args, po
             result = analyze(clean[mask], *args, **kwargs)
         except (ValueError, KeyError) as e:
             rep["warnings"].append(f"analysis failed: {e!r}")
-    rep["n_used"] = result_n(result) if result is not None else 0
+    rep["n_used"] = (result_n(result) or int(mask.sum())) if result is not None else 0
     return PipelineResult(clean, q, st, mask, result, rep)
 
 

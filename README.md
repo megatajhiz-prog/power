@@ -24,7 +24,7 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 150 tests
+    python -m pytest tests -q                            # 158 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -56,3 +56,6 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 
 ## Online adapters (OPC UA, MQTT)
 `powerplant/online.py` provides `OpcUaSource(endpoint, {column: nodeid})` (polling) and `MqttSource(host, {topic: column})` (push, bounded buffer, `+`/`#` wildcards, bare-number or JSON payloads incl. batches and multi-tag objects). Both are `OnlineSource`s, so `LiveBuffer(src).poll()` works unchanged. The protocol libraries are optional and imported lazily (`pip install asyncua paho-mqtt`). Tested with injected fake clients only; **not yet tested against a real OPC UA server or MQTT broker**. Credentials/TLS for OPC UA (certificates, security policy) are not configured yet.
+
+## Emissions and effluent through the API and UI
+`powerplant/api_env.py` adds two request kinds (`"analysis_kind": "emissions"` for GT/ST/CC/HR/DG stack data, `"effluent"` for one or more streams with columns named `<stream>.<parameter>`). Limits (permit values), GWP and receiving-water data are always supplied by the user; nothing regulatory is built in. The web UI has a matching "analysis type" selector with a limits editor, stream editor and result view. Not covered through the API yet: cooling-tower salt balance, PV avoided CO2, `below_dl` (detection-limit) flags.
