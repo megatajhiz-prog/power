@@ -24,7 +24,7 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 ## Setup
     python -m powerplant.templates templates db          # regenerate templates and seeds (generated files are not committed)
     psql -f db/schema.sql -f db/seed_variables.sql -f db/schema_env.sql -f db/seed_effluent_parameters.sql
-    python -m pytest tests -q                            # 125 tests
+    python -m pytest tests -q                            # 137 tests
     python examples/demo_pipeline.py                     # synthetic end-to-end run
 
 ## Limitations (read before using numbers)
@@ -47,3 +47,6 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 * Data entry (`powerplant/ingest.py`): manual, Excel/CSV and live sources. Offline modes take a year range with an optional month/day/hour window per year; live mode keeps a rolling buffer and has no range. Dates are Gregorian only (Jalali dates are reported as unparsable). No OPC UA or MQTT adapter exists yet; `OnlineSource` is the plug-in point.
 * Pipeline (`powerplant/pipeline.py`): `run` validates, fills short gaps, applies steady-state (only when the sampling step is 15 min or finer) and calls a module's `analyze`; `run_periods` repeats it per day/month/year for trend tables. Catalogue-required columns that are absent are only a warning; the module decides whether it can run.
 * API (`powerplant/api.py`): `python -m powerplant.api request.json` or `--serve 8080` (stdlib HTTP, POST /analyze) runs ingest -> pipeline -> analysis from a JSON request. Only the GT module is registered so far (`ANALYZERS`); the other modules are added the same way. The server has no authentication and binds to 127.0.0.1.
+
+## API: supported units
+`unit_type` may be GT, ST, CC, HR, DG, GE, SE or PV. `python -m powerplant.api --schema` (or `GET /schema` with `--serve`) lists, per unit, the reference fields (required/optional, defaults, help), required columns, variables and extra arguments. Limitations: reference `curves` and `gas` are not settable through JSON (module defaults apply); PV steady-state filter is off by default.

@@ -18,8 +18,10 @@ from .core import validation as V
 from .ingest import detect_step
 from .variables import required_names, variable_map
 
-DEFAULT_POWER_COL = {"GT": "p_el_kw", "ST": "p_el_kw", "CC": "p_el_kw", "DG": "p_el_kw", "GE": "p_shaft_kw", "SE": "p_shaft_kw",
-                     "HR": "p_el_kw", "PV": "p_ac_kw"}
+# column whose steadiness defines a steady window (HR: gas flow, because a recovery boiler has no power meter of its own)
+DEFAULT_POWER_COL = {"GT": "p_el_kw", "ST": "p_el_kw", "CC": "p_gt_kw", "DG": "p_el_kw", "GE": "p_shaft_kw", "SE": "p_shaft_kw",
+                     "HR": "gas_flow_kg_s", "PV": "p_ac_kw"}
+DEFAULT_STEADY = {"PV": False}   # irradiance changes all day: a steady-state filter would discard nearly everything
 MAX_STEADY_STEP_S = 900  # steady-state windows are meaningless for samples more than 15 min apart
 _FREQ = {"day": "D", "month": "MS", "year": "YS"}
 
@@ -32,6 +34,18 @@ class PipelineResult:
     mask: pd.Series
     result: Any
     report: Dict[str, Any] = field(default_factory=dict)
+
+
+def result_summary(res: Any) -> Dict[str, float]:
+    """Headline numbers of any module result (GT calls them `summary`, the others `indices`)."""
+    return dict(getattr(res, "summary", None) or getattr(res, "indices", None) or {})
+
+
+def result_n(res: Any) -> int:
+    for k in ("n_used", "n_samples"):
+        if hasattr(res, k):
+            return int(getattr(res, k))
+    return 0
 
 
 def _dynamic_required(unit_type: str, df: pd.DataFrame) -> List[str]:
@@ -58,6 +72,8 @@ def run(df: pd.DataFrame, unit_type: str, analyze: Callable[..., Any], *args, po
     rep["substituted"] = int((q == V.SUBST).sum().sum())
 
     pcol = power_col or DEFAULT_POWER_COL.get(unit_type)
+    if steady is None and unit_type in DEFAULT_STEADY:
+        steady = DEFAULT_STEADY[unit_type]
     use_steady = steady if steady is not None else (step is not None and step <= MAX_STEADY_STEP_S)
     st = None
     if use_steady:
@@ -85,7 +101,7 @@ def run(df: pd.DataFrame, unit_type: str, analyze: Callable[..., Any], *args, po
             result = analyze(clean[mask], *args, **kwargs)
         except (ValueError, KeyError) as e:
             rep["warnings"].append(f"analysis failed: {e!r}")
-    rep["n_used"] = int(getattr(result, "n_used", mask.sum())) if result is not None else 0
+    rep["n_used"] = result_n(result) if result is not None else 0
     return PipelineResult(clean, q, st, mask, result, rep)
 
 
@@ -111,7 +127,7 @@ def run_periods(df: pd.DataFrame, unit_type: str, analyze: Callable[..., Any], *
             if r.result is None:
                 row["note"] = "; ".join(r.report["warnings"])
             else:
-                row.update(getattr(r.result, "summary", {}))
+                row.update(result_summary(r.result))
                 if with_gap:
                     row.update({f"gap_{k}": v for k, v in getattr(r.result, "gap", {}).items()})
                 if with_uncertainty:
