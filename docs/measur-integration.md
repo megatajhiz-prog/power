@@ -33,13 +33,13 @@ Not through `tools-suite-api`: MEASUR's rule is that calculations go through the
 | Phase | Deliverable | Done when |
 |---|---|---|
 | 0 | Spike: Pyodide loads `powerplant` and passes our API tests in a browser; measure size/time. Harness in `spikes/pyodide/` (written; **not yet run**, results to be recorded here) | numbers recorded here |
-| 1 | `power-plant` Angular module with routes, banner, dashboard card; `HttpEngine`; schema-driven forms; data entry (manual/Excel/online) ported from the prototype; result viewer | analysis of a GT file end to end inside MEASUR |
+| 1 | `power-plant` Angular module with routes, banner, dashboard card; `HttpEngine`; schema-driven forms; data entry (manual/Excel/online) ported from the prototype; result viewer. **Status:** framework-free `measur-module/core/` done and tested (13 tests incl. the real Python service); Angular layer in `measur-module/angular/` written but never compiled; only the analysis tab exists | analysis of a GT file end to end inside MEASUR |
 | 2 | `PyodideEngine`; offline operation; emissions and effluent tabs | same flow with no server running |
 | 3 | PFD tab (SVG editor, playback, comparison, water Sankey) ported to Angular; report tab; MEASUR report rollup entry | PFD saved/restored via persistence layer |
 | 4 | Optional TS ports of hot paths; OPC UA/MQTT through an Electron-side bridge (browsers cannot speak OPC UA) | |
 
 ## Persistence (ours, recoverable)
-New IndexedDB stores (bump `version` 11 -> 12 in `dbConfig.ts`; additive, no change to existing stores):
+**Changed from the first draft:** the module uses its own IndexedDB database `power-plant` instead of adding stores to MEASUR's `dbConfig.ts`. This leaves MEASUR's schema version, reset and backup code untouched (the export bundle is the recovery path; hooking MEASUR's automatic backup is optional later). Stores:
 * `powerPlants`: plant/unit definition, reference values, limits, settings. Mirrors our SQL tables so server mode and desktop share a model.
 * `powerPlantSeries`: ingested time series, chunked by plant and month (a 1 s year is ~31 M rows; never one record).
 * `powerPlantPfds`, `powerPlantPfdVersions`: diagram JSON `ppee.pfd/0.1` and its versions (the prototype's undo/version model).

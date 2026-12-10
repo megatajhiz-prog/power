@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "node16", "moduleResolution": "node16", "strict": true, "noImplicitOverride": true,
+    "noUnusedLocals": true, "noFallthroughCasesInSwitch": true, "resolveJsonModule": true, "esModuleInterop": true,
+    "outDir": "build", "rootDir": ".", "types": ["node"], "skipLibCheck": true
+  },
+  "include": ["core/**/*.ts", "tests/**/*.ts"]
+}

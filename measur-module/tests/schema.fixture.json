@@ -1,0 +1,2112 @@
+{
+ "GT": {
+  "label": "Gas turbine",
+  "reference_required": true,
+  "reference": [
+   {
+    "name": "rated_power_iso_kw",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "ISO-rated power (kW)"
+   },
+   {
+    "name": "design_hr_iso_kj_kwh",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Design heat rate at ISO, full load (kJ/kWh)"
+   },
+   {
+    "name": "baseline_hr_iso_kj_kwh",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Best verified heat rate after last overhaul (kJ/kWh)"
+   },
+   {
+    "name": "baseline_power_iso_kw",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Best verified ISO power (kW)"
+   },
+   {
+    "name": "dp_inlet_ref_pa",
+    "kind": "number",
+    "required": false,
+    "default": 800.0,
+    "help": "Design inlet pressure loss (Pa)"
+   },
+   {
+    "name": "dp_exhaust_ref_pa",
+    "kind": "number",
+    "required": false,
+    "default": 1500.0,
+    "help": "Design exhaust pressure loss (Pa)"
+   },
+   {
+    "name": "eta_comp_ref",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Design compressor isentropic efficiency (0-1)"
+   }
+  ],
+  "required_columns": [
+   "p_el_kw",
+   "fuel_flow_kg_s",
+   "fuel_lhv_kj_kg",
+   "t_amb_c",
+   "p_amb_kpa"
+  ],
+  "constant_ok": [
+   "fuel_lhv_kj_kg"
+  ],
+  "variables": [
+   {
+    "name": "fuel_flow_kg_s",
+    "desc": "Fuel mass flow",
+    "unit": "kg/s",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_lhv_kj_kg",
+    "desc": "Fuel lower heating value",
+    "unit": "kJ/kg",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_co2_factor_kg_gj",
+    "desc": "Fuel CO2 emission factor",
+    "unit": "kg/GJ",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient dry-bulb temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "p_amb_kpa",
+    "desc": "Ambient absolute pressure",
+    "unit": "kPa",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "rh_pct",
+    "desc": "Ambient relative humidity",
+    "unit": "%",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "water_makeup_m3_h",
+    "desc": "Make-up water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_blowdown_m3_h",
+    "desc": "Blowdown flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "p_el_kw",
+    "desc": "Generator terminal power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_aux_kw",
+    "desc": "Auxiliary consumption",
+    "unit": "kW",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "air_flow_kg_s",
+    "desc": "Compressor inlet air flow (measured or calculated)",
+    "unit": "kg/s",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "dp_inlet_pa",
+    "desc": "Inlet filter + duct pressure loss",
+    "unit": "Pa",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "dp_exhaust_pa",
+    "desc": "Exhaust duct pressure loss",
+    "unit": "Pa",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "p_comp_out_kpa",
+    "desc": "Compressor discharge pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_comp_out_c",
+    "desc": "Compressor discharge temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_exhaust_c",
+    "desc": "Exhaust gas temperature (mean)",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_turb_in_c",
+    "desc": "Turbine inlet temperature (calculated, optional)",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "igv_pct",
+    "desc": "IGV position",
+    "unit": "%",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "rated_power_iso_kw",
+    "desc": "ISO-rated power (design)",
+    "unit": "kW",
+    "category": "static",
+    "required": true
+   },
+   {
+    "name": "water_fogging_m3_h",
+    "desc": "Fogging / evaporative cooler water",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_wash_m3",
+    "desc": "Compressor wash water per wash",
+    "unit": "m3",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "equivalent_op_hours",
+    "desc": "Equivalent operating hours since last overhaul",
+    "unit": "h",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "nox_ppm",
+    "desc": "Stack NOx (as measured, wet or dry as per CEMS)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "co_ppm",
+    "desc": "Stack CO (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "so2_ppm",
+    "desc": "Stack SO2 (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "pm_mg_nm3",
+    "desc": "Stack particulate matter",
+    "unit": "mg/Nm3",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "o2_stack_pct",
+    "desc": "Stack O2 (dry) at the CEMS point",
+    "unit": "%",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "stack_flow_nm3_h",
+    "desc": "Dry stack gas flow at normal conditions (CEMS flow meter)",
+    "unit": "Nm3/h",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nh3_slip_ppm",
+    "desc": "Ammonia slip downstream of SCR",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nox_water_inj_kg_s",
+    "desc": "Water/steam injection for NOx control",
+    "unit": "kg/s",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "fuel_carbon_mass_frac",
+    "desc": "Carbon mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fuel_sulfur_mass_frac",
+    "desc": "Sulfur mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fugitive_ch4_kg_h",
+    "desc": "Estimated CH4 fugitive/slip emission",
+    "unit": "kg/h",
+    "category": "emission",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_el_kw",
+  "steady_default": "auto"
+ },
+ "ST": {
+  "label": "Steam plant",
+  "reference_required": true,
+  "reference": [
+   {
+    "name": "rated_net_power_kw",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Rated net power (kW)"
+   },
+   {
+    "name": "design_hr_net_kj_kwh",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Design net heat rate (kJ/kWh)"
+   },
+   {
+    "name": "design_boiler_eff",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Design boiler efficiency, LHV basis (0-1)"
+   },
+   {
+    "name": "t_cw_in_design_c",
+    "kind": "number",
+    "required": false,
+    "default": 20.0,
+    "help": "Design cooling-water inlet (degC)"
+   },
+   {
+    "name": "cw_rise_design_c",
+    "kind": "number",
+    "required": false,
+    "default": 10.0,
+    "help": "Design cooling-water rise (K)"
+   },
+   {
+    "name": "ttd_design_c",
+    "kind": "number",
+    "required": false,
+    "default": 3.0,
+    "help": "Design condenser TTD (K)"
+   },
+   {
+    "name": "o2_ref_pct",
+    "kind": "number",
+    "required": false,
+    "default": 3.0,
+    "help": "Reference flue O2 (%)"
+   },
+   {
+    "name": "t_flue_ref_c",
+    "kind": "number",
+    "required": false,
+    "default": 130.0,
+    "help": "Reference flue temperature (degC)"
+   },
+   {
+    "name": "radiation_loss_frac",
+    "kind": "number",
+    "required": false,
+    "default": 0.004,
+    "help": "Boiler radiation loss (fraction)"
+   },
+   {
+    "name": "eta_hp_ref",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference HP turbine efficiency (0-1)"
+   },
+   {
+    "name": "aux_frac_ref",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Design auxiliary / gross power (0-1)"
+   },
+   {
+    "name": "design_steam_flow_kg_s",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Design steam flow (kg/s)"
+   },
+   {
+    "name": "reheat_flow_frac",
+    "kind": "number",
+    "required": false,
+    "default": 0.85,
+    "help": "Assumption: reheat flow fraction"
+   },
+   {
+    "name": "lp_flow_frac",
+    "kind": "number",
+    "required": false,
+    "default": 0.7,
+    "help": "Assumption: LP flow fraction"
+   },
+   {
+    "name": "eta_lp_est",
+    "kind": "number",
+    "required": false,
+    "default": 0.85,
+    "help": "Assumption: LP efficiency"
+   },
+   {
+    "name": "fuel",
+    "kind": "text",
+    "required": false,
+    "default": "natural_gas",
+    "help": "Fuel (natural_gas only for the indirect method)"
+   },
+   {
+    "name": "part_load",
+    "kind": "curve",
+    "required": false,
+    "default": {
+     "load": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      1.0
+     ],
+     "factor": [
+      1.13,
+      1.09,
+      1.055,
+      1.03,
+      1.012,
+      1.0
+     ]
+    },
+    "help": "Part-load SFC (or heat-rate) factor curve: {load:[..], factor:[..]}"
+   }
+  ],
+  "required_columns": [
+   "p_el_kw",
+   "p_aux_kw",
+   "steam_flow_kg_s",
+   "p_ms_kpa",
+   "t_ms_c",
+   "t_fw_c",
+   "p_cond_kpa",
+   "t_cw_in_c",
+   "t_cw_out_c",
+   "fuel_flow_kg_s",
+   "fuel_lhv_kj_kg",
+   "t_flue_c",
+   "o2_flue_pct"
+  ],
+  "constant_ok": [
+   "fuel_lhv_kj_kg"
+  ],
+  "variables": [
+   {
+    "name": "fuel_flow_kg_s",
+    "desc": "Fuel mass flow",
+    "unit": "kg/s",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_lhv_kj_kg",
+    "desc": "Fuel lower heating value",
+    "unit": "kJ/kg",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_co2_factor_kg_gj",
+    "desc": "Fuel CO2 emission factor",
+    "unit": "kg/GJ",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient dry-bulb temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "p_amb_kpa",
+    "desc": "Ambient absolute pressure",
+    "unit": "kPa",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "rh_pct",
+    "desc": "Ambient relative humidity",
+    "unit": "%",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "water_makeup_m3_h",
+    "desc": "Make-up water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_blowdown_m3_h",
+    "desc": "Blowdown flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "p_el_kw",
+    "desc": "Generator terminal power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_aux_kw",
+    "desc": "Auxiliary consumption",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "steam_flow_kg_s",
+    "desc": "Main steam flow",
+    "unit": "kg/s",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_ms_kpa",
+    "desc": "Main steam pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_ms_c",
+    "desc": "Main steam temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_rh_in_kpa",
+    "desc": "Cold reheat pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_rh_in_c",
+    "desc": "Cold reheat temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "p_rh_out_kpa",
+    "desc": "Hot reheat pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_rh_out_c",
+    "desc": "Hot reheat temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_fw_c",
+    "desc": "Feedwater temperature at economizer inlet",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_cond_kpa",
+    "desc": "Condenser pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_cw_in_c",
+    "desc": "Cooling water inlet temperature",
+    "unit": "degC",
+    "category": "water",
+    "required": true
+   },
+   {
+    "name": "t_cw_out_c",
+    "desc": "Cooling water outlet temperature",
+    "unit": "degC",
+    "category": "water",
+    "required": true
+   },
+   {
+    "name": "cw_flow_m3_h",
+    "desc": "Cooling water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "t_flue_c",
+    "desc": "Boiler stack temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "o2_flue_pct",
+    "desc": "Boiler flue-gas O2 (dry)",
+    "unit": "%",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "co_flue_ppm",
+    "desc": "Boiler flue-gas CO",
+    "unit": "ppm",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_air_in_c",
+    "desc": "Combustion air temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "cond_conductivity_us_cm",
+    "desc": "Condensate conductivity",
+    "unit": "uS/cm",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "coc",
+    "desc": "Cooling tower cycles of concentration",
+    "unit": "-",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "rated_power_kw",
+    "desc": "Design (rated) net power",
+    "unit": "kW",
+    "category": "static",
+    "required": true
+   },
+   {
+    "name": "nox_ppm",
+    "desc": "Stack NOx (as measured, wet or dry as per CEMS)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "co_ppm",
+    "desc": "Stack CO (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "so2_ppm",
+    "desc": "Stack SO2 (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "pm_mg_nm3",
+    "desc": "Stack particulate matter",
+    "unit": "mg/Nm3",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "o2_stack_pct",
+    "desc": "Stack O2 (dry) at the CEMS point",
+    "unit": "%",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "stack_flow_nm3_h",
+    "desc": "Dry stack gas flow at normal conditions (CEMS flow meter)",
+    "unit": "Nm3/h",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nh3_slip_ppm",
+    "desc": "Ammonia slip downstream of SCR",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nox_water_inj_kg_s",
+    "desc": "Water/steam injection for NOx control",
+    "unit": "kg/s",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "fuel_carbon_mass_frac",
+    "desc": "Carbon mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fuel_sulfur_mass_frac",
+    "desc": "Sulfur mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fugitive_ch4_kg_h",
+    "desc": "Estimated CH4 fugitive/slip emission",
+    "unit": "kg/h",
+    "category": "emission",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_el_kw",
+  "steady_default": "auto"
+ },
+ "CC": {
+  "label": "Combined cycle",
+  "reference_required": true,
+  "reference": [
+   {
+    "name": "rated_net_power_iso_kw",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Rated net power at ISO (kW)"
+   },
+   {
+    "name": "design_hr_net_iso_kj_kwh",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Design net heat rate at ISO (kJ/kWh)"
+   },
+   {
+    "name": "eta_bottoming_ref",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference bottoming-cycle efficiency (0-1)"
+   },
+   {
+    "name": "t_stack_ref_c",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference stack temperature (degC)"
+   },
+   {
+    "name": "p_cond_ref_kpa",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference condenser pressure (kPa abs)"
+   },
+   {
+    "name": "gt_loss_frac",
+    "kind": "number",
+    "required": false,
+    "default": 0.02,
+    "help": "Assumed GT heat loss (fraction)"
+   }
+  ],
+  "required_columns": [
+   "p_gt_kw",
+   "p_st_kw",
+   "p_aux_kw",
+   "fuel_flow_kg_s",
+   "fuel_lhv_kj_kg",
+   "t_exhaust_c",
+   "t_stack_c",
+   "t_amb_c",
+   "p_amb_kpa"
+  ],
+  "constant_ok": [
+   "fuel_lhv_kj_kg"
+  ],
+  "variables": [
+   {
+    "name": "fuel_flow_kg_s",
+    "desc": "Fuel mass flow",
+    "unit": "kg/s",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_lhv_kj_kg",
+    "desc": "Fuel lower heating value",
+    "unit": "kJ/kg",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_co2_factor_kg_gj",
+    "desc": "Fuel CO2 emission factor",
+    "unit": "kg/GJ",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient dry-bulb temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "p_amb_kpa",
+    "desc": "Ambient absolute pressure",
+    "unit": "kPa",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "rh_pct",
+    "desc": "Ambient relative humidity",
+    "unit": "%",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "water_makeup_m3_h",
+    "desc": "Make-up water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_blowdown_m3_h",
+    "desc": "Blowdown flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "p_gt_kw",
+    "desc": "GT generator power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_st_kw",
+    "desc": "ST generator power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_aux_kw",
+    "desc": "Plant auxiliary consumption",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_exhaust_c",
+    "desc": "GT exhaust temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_stack_c",
+    "desc": "HRSG stack temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_cond_kpa",
+    "desc": "ST condenser pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "duct_burner_fuel_kg_s",
+    "desc": "Duct-burner fuel flow",
+    "unit": "kg/s",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "rated_power_iso_kw",
+    "desc": "ISO-rated plant power",
+    "unit": "kW",
+    "category": "static",
+    "required": true
+   },
+   {
+    "name": "nox_ppm",
+    "desc": "Stack NOx (as measured, wet or dry as per CEMS)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "co_ppm",
+    "desc": "Stack CO (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "so2_ppm",
+    "desc": "Stack SO2 (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "pm_mg_nm3",
+    "desc": "Stack particulate matter",
+    "unit": "mg/Nm3",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "o2_stack_pct",
+    "desc": "Stack O2 (dry) at the CEMS point",
+    "unit": "%",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "stack_flow_nm3_h",
+    "desc": "Dry stack gas flow at normal conditions (CEMS flow meter)",
+    "unit": "Nm3/h",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nh3_slip_ppm",
+    "desc": "Ammonia slip downstream of SCR",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nox_water_inj_kg_s",
+    "desc": "Water/steam injection for NOx control",
+    "unit": "kg/s",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "fuel_carbon_mass_frac",
+    "desc": "Carbon mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fuel_sulfur_mass_frac",
+    "desc": "Sulfur mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fugitive_ch4_kg_h",
+    "desc": "Estimated CH4 fugitive/slip emission",
+    "unit": "kg/h",
+    "category": "emission",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_gt_kw",
+  "steady_default": "auto"
+ },
+ "HR": {
+  "label": "HRSG / waste-heat recovery",
+  "reference_required": false,
+  "reference": [
+   {
+    "name": "pinch_design_c",
+    "kind": "number",
+    "required": false,
+    "default": 10.0,
+    "help": "Design pinch (K)"
+   },
+   {
+    "name": "approach_design_c",
+    "kind": "number",
+    "required": false,
+    "default": 5.0,
+    "help": "Design economiser approach (K)"
+   },
+   {
+    "name": "t_stack_ref_c",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference stack temperature (degC)"
+   },
+   {
+    "name": "acid_margin_min_c",
+    "kind": "number",
+    "required": false,
+    "default": 10.0,
+    "help": "Required margin above acid dew point (K)"
+   },
+   {
+    "name": "dp_gas_design_pa",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Design gas-side pressure drop (Pa)"
+   },
+   {
+    "name": "steam_cycle_eta",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Incremental steam-cycle efficiency (0-1) - needed for a power estimate"
+   },
+   {
+    "name": "balance_ok_range",
+    "kind": "range",
+    "required": false,
+    "default": [
+     0.93,
+     1.02
+    ],
+    "help": "Accepted steam/gas heat ratio [low, high]"
+   },
+   {
+    "name": "t_amb_default_c",
+    "kind": "number",
+    "required": false,
+    "default": 25.0,
+    "help": "Ambient temperature when not measured (degC)"
+   }
+  ],
+  "required_columns": [
+   "gas_flow_kg_s",
+   "t_gas_in_c",
+   "t_stack_c",
+   "steam_flow_kg_s",
+   "p_steam_kpa",
+   "t_steam_c",
+   "t_fw_c"
+  ],
+  "constant_ok": [],
+  "variables": [
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient dry-bulb temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "p_amb_kpa",
+    "desc": "Ambient absolute pressure",
+    "unit": "kPa",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "rh_pct",
+    "desc": "Ambient relative humidity",
+    "unit": "%",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "water_makeup_m3_h",
+    "desc": "Make-up water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_blowdown_m3_h",
+    "desc": "Blowdown flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "gas_flow_kg_s",
+    "desc": "Hot gas flow into HRSG",
+    "unit": "kg/s",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_gas_in_c",
+    "desc": "Gas inlet temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_stack_c",
+    "desc": "Gas outlet (stack) temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "dp_gas_pa",
+    "desc": "Gas-side pressure drop",
+    "unit": "Pa",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "steam_flow_kg_s",
+    "desc": "Steam flow (main level)",
+    "unit": "kg/s",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_steam_kpa",
+    "desc": "Steam pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_steam_c",
+    "desc": "Steam temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_fw_c",
+    "desc": "Feedwater temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_evap_gas_out_c",
+    "desc": "Gas temperature leaving evaporator (pinch point)",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_eco_water_out_c",
+    "desc": "Economizer water outlet temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "p_el_kw",
+    "desc": "Net electrical output of the recovery train",
+    "unit": "kW",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "dewpoint_acid_c",
+    "desc": "Acid dew point of the gas",
+    "unit": "degC",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "nox_ppm",
+    "desc": "Stack NOx (as measured, wet or dry as per CEMS)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "co_ppm",
+    "desc": "Stack CO (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "so2_ppm",
+    "desc": "Stack SO2 (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "pm_mg_nm3",
+    "desc": "Stack particulate matter",
+    "unit": "mg/Nm3",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "o2_stack_pct",
+    "desc": "Stack O2 (dry) at the CEMS point",
+    "unit": "%",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "stack_flow_nm3_h",
+    "desc": "Dry stack gas flow at normal conditions (CEMS flow meter)",
+    "unit": "Nm3/h",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nh3_slip_ppm",
+    "desc": "Ammonia slip downstream of SCR",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nox_water_inj_kg_s",
+    "desc": "Water/steam injection for NOx control",
+    "unit": "kg/s",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "fuel_carbon_mass_frac",
+    "desc": "Carbon mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fuel_sulfur_mass_frac",
+    "desc": "Sulfur mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fugitive_ch4_kg_h",
+    "desc": "Estimated CH4 fugitive/slip emission",
+    "unit": "kg/h",
+    "category": "emission",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [
+   "hours_per_year",
+   "electricity_per_kwh"
+  ],
+  "power_col": "gas_flow_kg_s",
+  "steady_default": "auto"
+ },
+ "DG": {
+  "label": "Diesel generator",
+  "reference_required": true,
+  "reference": [
+   {
+    "name": "rated_power_kw",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Rated power (kW)"
+   },
+   {
+    "name": "sfc_ref_g_kwh",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "OEM specific fuel consumption at rated load (g/kWh)"
+   },
+   {
+    "name": "t_ref_c",
+    "kind": "number",
+    "required": false,
+    "default": 25.0,
+    "help": "Reference ambient (degC)"
+   },
+   {
+    "name": "derate_per_k",
+    "kind": "number",
+    "required": false,
+    "default": 0.005,
+    "help": "Relative power loss per K above reference"
+   },
+   {
+    "name": "sfc_per_k",
+    "kind": "number",
+    "required": false,
+    "default": 0.00025,
+    "help": "Relative SFC rise per K above reference"
+   },
+   {
+    "name": "other_loss_frac",
+    "kind": "number",
+    "required": false,
+    "default": 0.05,
+    "help": "Radiation and oil-cooler loss (fraction of fuel heat)"
+   },
+   {
+    "name": "t_stack_min_c",
+    "kind": "number",
+    "required": false,
+    "default": 180.0,
+    "help": "Lowest allowed exhaust temperature (degC)"
+   },
+   {
+    "name": "hx_effectiveness",
+    "kind": "number",
+    "required": false,
+    "default": 0.85,
+    "help": "Heat-recovery exchanger effectiveness (0-1)"
+   },
+   {
+    "name": "boiler_eff",
+    "kind": "number",
+    "required": false,
+    "default": 0.9,
+    "help": "Efficiency of the boiler the recovered heat displaces (0-1)"
+   },
+   {
+    "name": "exh_spread_max_c",
+    "kind": "number",
+    "required": false,
+    "default": 40.0,
+    "help": "Cylinder exhaust spread alarm (K)"
+   },
+   {
+    "name": "t_charge_ref_c",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference charge-air temperature (degC)"
+   },
+   {
+    "name": "pr_charge_ref",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference charge-air pressure ratio"
+   },
+   {
+    "name": "lube_ref_g_kwh",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Reference lube-oil consumption (g/kWh)"
+   },
+   {
+    "name": "part_load",
+    "kind": "curve",
+    "required": false,
+    "default": {
+     "load": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+     ],
+     "factor": [
+      1.3,
+      1.08,
+      1.02,
+      1.0
+     ]
+    },
+    "help": "Part-load SFC (or heat-rate) factor curve: {load:[..], factor:[..]}"
+   }
+  ],
+  "required_columns": [
+   "p_el_kw",
+   "fuel_flow_kg_s",
+   "fuel_lhv_kj_kg",
+   "t_amb_c",
+   "p_amb_kpa"
+  ],
+  "constant_ok": [
+   "fuel_lhv_kj_kg"
+  ],
+  "variables": [
+   {
+    "name": "fuel_flow_kg_s",
+    "desc": "Fuel mass flow",
+    "unit": "kg/s",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_lhv_kj_kg",
+    "desc": "Fuel lower heating value",
+    "unit": "kJ/kg",
+    "category": "fuel",
+    "required": true
+   },
+   {
+    "name": "fuel_co2_factor_kg_gj",
+    "desc": "Fuel CO2 emission factor",
+    "unit": "kg/GJ",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient dry-bulb temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "p_amb_kpa",
+    "desc": "Ambient absolute pressure",
+    "unit": "kPa",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "rh_pct",
+    "desc": "Ambient relative humidity",
+    "unit": "%",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "water_makeup_m3_h",
+    "desc": "Make-up water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_blowdown_m3_h",
+    "desc": "Blowdown flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "p_el_kw",
+    "desc": "Generator terminal power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "lube_oil_flow_kg_h",
+    "desc": "Lube oil consumption",
+    "unit": "kg/h",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "p_charge_kpa",
+    "desc": "Charge-air pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_charge_c",
+    "desc": "Charge-air temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_exh_mean_c",
+    "desc": "Mean exhaust temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_exh_spread_c",
+    "desc": "Max-min exhaust temperature across cylinders",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "t_jacket_in_c",
+    "desc": "Jacket water inlet temperature",
+    "unit": "degC",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "t_jacket_out_c",
+    "desc": "Jacket water outlet temperature",
+    "unit": "degC",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "jacket_flow_m3_h",
+    "desc": "Jacket water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "rated_power_kw",
+    "desc": "Rated power",
+    "unit": "kW",
+    "category": "static",
+    "required": true
+   },
+   {
+    "name": "sfc_ref_g_kwh",
+    "desc": "Reference (OEM) SFC at rated load",
+    "unit": "g/kWh",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "nox_ppm",
+    "desc": "Stack NOx (as measured, wet or dry as per CEMS)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "co_ppm",
+    "desc": "Stack CO (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "so2_ppm",
+    "desc": "Stack SO2 (as measured)",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "pm_mg_nm3",
+    "desc": "Stack particulate matter",
+    "unit": "mg/Nm3",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "o2_stack_pct",
+    "desc": "Stack O2 (dry) at the CEMS point",
+    "unit": "%",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "stack_flow_nm3_h",
+    "desc": "Dry stack gas flow at normal conditions (CEMS flow meter)",
+    "unit": "Nm3/h",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nh3_slip_ppm",
+    "desc": "Ammonia slip downstream of SCR",
+    "unit": "ppm",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "nox_water_inj_kg_s",
+    "desc": "Water/steam injection for NOx control",
+    "unit": "kg/s",
+    "category": "emission",
+    "required": false
+   },
+   {
+    "name": "fuel_carbon_mass_frac",
+    "desc": "Carbon mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fuel_sulfur_mass_frac",
+    "desc": "Sulfur mass fraction of fuel",
+    "unit": "-",
+    "category": "fuel",
+    "required": false
+   },
+   {
+    "name": "fugitive_ch4_kg_h",
+    "desc": "Estimated CH4 fugitive/slip emission",
+    "unit": "kg/h",
+    "category": "emission",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_el_kw",
+  "steady_default": "auto"
+ },
+ "GE": {
+  "label": "Gas expander",
+  "reference_required": true,
+  "reference": [
+   {
+    "name": "eta_is_ref",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Design / best verified isentropic efficiency (0-1)"
+   },
+   {
+    "name": "eta_mech",
+    "kind": "number",
+    "required": false,
+    "default": 0.97,
+    "help": "Mechanical x generator efficiency (0-1)"
+   },
+   {
+    "name": "mech_range",
+    "kind": "range",
+    "required": false,
+    "default": [
+     0.9,
+     1.0
+    ],
+    "help": "Accepted shaft/enthalpy-drop ratio [low, high]"
+   },
+   {
+    "name": "hydrate_margin_min_c",
+    "kind": "number",
+    "required": false,
+    "default": 5.0,
+    "help": "Required outlet margin above hydrate temperature (K)"
+   },
+   {
+    "name": "x_min",
+    "kind": "number",
+    "required": false,
+    "default": 0.88,
+    "help": "Minimum outlet steam quality (0-1)"
+   },
+   {
+    "name": "eta_tol",
+    "kind": "number",
+    "required": false,
+    "default": 0.02,
+    "help": "Reported efficiency shortfall (0-1)"
+   }
+  ],
+  "required_columns": [
+   "flow_kg_s",
+   "p_in_kpa",
+   "t_in_c",
+   "p_out_kpa",
+   "t_out_c",
+   "p_shaft_kw"
+  ],
+  "constant_ok": [],
+  "variables": [
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient dry-bulb temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "p_amb_kpa",
+    "desc": "Ambient absolute pressure",
+    "unit": "kPa",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "rh_pct",
+    "desc": "Ambient relative humidity",
+    "unit": "%",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "flow_kg_s",
+    "desc": "Gas/air mass flow through expander",
+    "unit": "kg/s",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_in_kpa",
+    "desc": "Inlet pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_in_c",
+    "desc": "Inlet temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_out_kpa",
+    "desc": "Outlet pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_out_c",
+    "desc": "Outlet temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_shaft_kw",
+    "desc": "Shaft or generator power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "gas_cp_kj_kg_k",
+    "desc": "Mean cp of the gas (if not natural gas or air)",
+    "unit": "kJ/kg.K",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "gas_gamma",
+    "desc": "Specific-heat ratio of the gas",
+    "unit": "-",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "hydrate_temp_c",
+    "desc": "Hydrate/freezing temperature of the gas",
+    "unit": "degC",
+    "category": "static",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_shaft_kw",
+  "steady_default": "auto"
+ },
+ "SE": {
+  "label": "Steam expander",
+  "reference_required": true,
+  "reference": [
+   {
+    "name": "eta_is_ref",
+    "kind": "number",
+    "required": true,
+    "default": null,
+    "help": "Design / best verified isentropic efficiency (0-1)"
+   },
+   {
+    "name": "eta_mech",
+    "kind": "number",
+    "required": false,
+    "default": 0.97,
+    "help": "Mechanical x generator efficiency (0-1)"
+   },
+   {
+    "name": "mech_range",
+    "kind": "range",
+    "required": false,
+    "default": [
+     0.9,
+     1.0
+    ],
+    "help": "Accepted shaft/enthalpy-drop ratio [low, high]"
+   },
+   {
+    "name": "hydrate_margin_min_c",
+    "kind": "number",
+    "required": false,
+    "default": 5.0,
+    "help": "Required outlet margin above hydrate temperature (K)"
+   },
+   {
+    "name": "x_min",
+    "kind": "number",
+    "required": false,
+    "default": 0.88,
+    "help": "Minimum outlet steam quality (0-1)"
+   },
+   {
+    "name": "eta_tol",
+    "kind": "number",
+    "required": false,
+    "default": 0.02,
+    "help": "Reported efficiency shortfall (0-1)"
+   }
+  ],
+  "required_columns": [
+   "steam_flow_kg_s",
+   "p_in_kpa",
+   "t_in_c",
+   "p_out_kpa",
+   "p_shaft_kw"
+  ],
+  "constant_ok": [],
+  "variables": [
+   {
+    "name": "water_makeup_m3_h",
+    "desc": "Make-up water flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "water_blowdown_m3_h",
+    "desc": "Blowdown flow",
+    "unit": "m3/h",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "steam_flow_kg_s",
+    "desc": "Steam mass flow",
+    "unit": "kg/s",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_in_kpa",
+    "desc": "Inlet pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_in_c",
+    "desc": "Inlet temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_out_kpa",
+    "desc": "Outlet pressure (abs)",
+    "unit": "kPa",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "t_out_c",
+    "desc": "Outlet temperature",
+    "unit": "degC",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "p_shaft_kw",
+    "desc": "Shaft or generator power",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "prv_flow_kg_s",
+    "desc": "Flow through the parallel PRV (if any)",
+    "unit": "kg/s",
+    "category": "process",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_shaft_kw",
+  "steady_default": "auto"
+ },
+ "PV": {
+  "label": "Solar PV",
+  "reference_required": false,
+  "reference": [
+   {
+    "name": "pr_ref_tc",
+    "kind": "number",
+    "required": false,
+    "default": 0.88,
+    "help": "Temperature-corrected reference performance ratio (0-1)"
+   },
+   {
+    "name": "pr_source",
+    "kind": "text",
+    "required": false,
+    "default": "generic",
+    "help": "Source of the reference PR (text)"
+   },
+   {
+    "name": "gamma_pct_c",
+    "kind": "number",
+    "required": false,
+    "default": -0.35,
+    "help": "Power temperature coefficient (%/degC)"
+   },
+   {
+    "name": "noct_c",
+    "kind": "number",
+    "required": false,
+    "default": 45.0,
+    "help": "NOCT (degC)"
+   },
+   {
+    "name": "g_min_w_m2",
+    "kind": "number",
+    "required": false,
+    "default": 300.0,
+    "help": "Minimum irradiance used (W/m2)"
+   },
+   {
+    "name": "dt_h",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Sampling interval (h); empty = inferred"
+   },
+   {
+    "name": "pr_tol",
+    "kind": "number",
+    "required": false,
+    "default": 0.02,
+    "help": "Reported PR shortfall"
+   },
+   {
+    "name": "inverter_eff_min",
+    "kind": "number",
+    "required": false,
+    "default": 0.96,
+    "help": "Inverter efficiency alarm (0-1)"
+   },
+   {
+    "name": "soiling_alarm",
+    "kind": "number",
+    "required": false,
+    "default": 0.03,
+    "help": "Soiling loss that calls for cleaning (fraction)"
+   },
+   {
+    "name": "availability_min_pct",
+    "kind": "number",
+    "required": false,
+    "default": 98.0,
+    "help": "Minimum availability (%)"
+   },
+   {
+    "name": "t_mod_excess_c",
+    "kind": "number",
+    "required": false,
+    "default": 8.0,
+    "help": "Module temperature excess flagged (K)"
+   },
+   {
+    "name": "unexplained_alarm",
+    "kind": "number",
+    "required": false,
+    "default": 0.03,
+    "help": "Unexplained loss alarm (fraction)"
+   },
+   {
+    "name": "annual_poa_kwh_m2",
+    "kind": "number",
+    "required": false,
+    "default": null,
+    "help": "Annual plane-of-array irradiation (kWh/m2) for the annual value"
+   }
+  ],
+  "required_columns": [
+   "g_poa_w_m2",
+   "t_amb_c",
+   "p_ac_kw",
+   "p_stc_kwp",
+   "p_ac_rated_kw"
+  ],
+  "constant_ok": [
+   "p_stc_kwp",
+   "p_ac_rated_kw"
+  ],
+  "variables": [
+   {
+    "name": "g_poa_w_m2",
+    "desc": "Plane-of-array irradiance",
+    "unit": "W/m2",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "t_amb_c",
+    "desc": "Ambient temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": true
+   },
+   {
+    "name": "t_mod_c",
+    "desc": "Module back-surface temperature",
+    "unit": "degC",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "wind_m_s",
+    "desc": "Wind speed",
+    "unit": "m/s",
+    "category": "ambient",
+    "required": false
+   },
+   {
+    "name": "p_dc_kw",
+    "desc": "DC power at inverter input",
+    "unit": "kW",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "p_ac_kw",
+    "desc": "AC power at inverter output (or plant meter)",
+    "unit": "kW",
+    "category": "process",
+    "required": true
+   },
+   {
+    "name": "p_stc_kwp",
+    "desc": "Installed DC capacity at STC",
+    "unit": "kWp",
+    "category": "static",
+    "required": true
+   },
+   {
+    "name": "p_ac_rated_kw",
+    "desc": "Rated AC capacity",
+    "unit": "kW",
+    "category": "static",
+    "required": true
+   },
+   {
+    "name": "gamma_pmax_pct_c",
+    "desc": "Power temperature coefficient (negative)",
+    "unit": "%/degC",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "soiling_ratio",
+    "desc": "Measured soiling ratio (0-1), if a soiling sensor exists",
+    "unit": "-",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "availability_pct",
+    "desc": "Plant availability",
+    "unit": "%",
+    "category": "process",
+    "required": false
+   },
+   {
+    "name": "water_wash_m3",
+    "desc": "Cleaning water used in the period",
+    "unit": "m3",
+    "category": "water",
+    "required": false
+   },
+   {
+    "name": "panel_area_m2",
+    "desc": "Total module area",
+    "unit": "m2",
+    "category": "static",
+    "required": false
+   },
+   {
+    "name": "grid_ef_kg_kwh",
+    "desc": "Grid emission factor used for avoided CO2",
+    "unit": "kg/kWh",
+    "category": "static",
+    "required": false
+   }
+  ],
+  "extra_kwargs": [],
+  "power_col": "p_ac_kw",
+  "steady_default": false
+ }
+}

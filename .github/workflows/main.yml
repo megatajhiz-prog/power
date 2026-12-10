@@ -25,3 +25,23 @@ jobs:
           pip install -r requirements.txt openpyxl
       - name: Run tests
         run: python -m pytest tests -q
+
+  measur-module:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python dependencies (the module's tests start the real analysis service)
+        run: pip install -r requirements.txt
+      - name: Build and test the TypeScript core
+        working-directory: measur-module
+        env:
+          PPEE_REPO: ${{ github.workspace }}
+        run: |
+          npm install
+          npm test

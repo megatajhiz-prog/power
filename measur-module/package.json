@@ -1,0 +1,4 @@
+{ "name": "power-plant-core", "private": true, "scripts": {
+    "build": "tsc -p . && node -e \"require('fs').copyFileSync('tests/schema.fixture.json','build/tests/schema.fixture.json')\"",
+    "test": "npm run build && node --test build/tests/*.test.js" },
+  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^22.0.0" } }
