@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Pyodide spike</title>
+<body style="font:14px system-ui;margin:20px"><h1>Pyodide spike (phase 0)</h1>
+<p>Run <code>python spikes/pyodide/build_bundle.py</code> first, then serve this folder over http.</p>
+<button id="go">Run</button><pre id="out"></pre>
+<script>
+const out=document.getElementById('out');
+document.getElementById('go').onclick=()=>{out.textContent='';const w=new Worker('worker.js');
+ w.onmessage=e=>{const m=e.data;out.textContent+=(m.log||(m.error?'ERROR '+m.error:JSON.stringify(m.done,null,2)))+'\n'};};
+</script>

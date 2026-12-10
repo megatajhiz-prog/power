@@ -1,0 +1,1 @@
+{ "name": "pyodide-spike", "private": true, "type": "module", "dependencies": { "pyodide": "^0.28.0" } }

@@ -117,6 +117,7 @@ def test_ui_page_has_env_forms():
         assert needle in html
 
 
+@__import__("pytest").mark.skipif(__import__("sys").platform == "emscripten", reason="no sockets in Pyodide")
 def test_pfd_page_served_and_has_phase4():
     import socket, threading, time, urllib.request
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()

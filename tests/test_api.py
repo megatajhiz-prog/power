@@ -45,6 +45,7 @@ def test_user_errors_are_returned_not_raised():
     assert api.handle(bad)["ok"] is False
 
 
+@__import__("pytest").mark.skipif(__import__("sys").platform == "emscripten", reason="no sockets in Pyodide")
 def test_http_server_roundtrip():
     import socket
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
@@ -56,6 +57,7 @@ def test_http_server_roundtrip():
     assert out["ok"] and out["n_used"] > 1000
 
 
+@__import__("pytest").mark.skipif(__import__("sys").platform == "emscripten", reason="no sockets in Pyodide")
 def test_serve_ui_and_analyze_same_origin():
     import json, threading, urllib.request
     from http.server import HTTPServer

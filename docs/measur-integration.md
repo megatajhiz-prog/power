@@ -32,7 +32,7 @@ Not through `tools-suite-api`: MEASUR's rule is that calculations go through the
 ## Phases
 | Phase | Deliverable | Done when |
 |---|---|---|
-| 0 | Spike: Pyodide loads `powerplant` and passes our API tests in a browser; measure size/time | numbers recorded here |
+| 0 | Spike: Pyodide loads `powerplant` and passes our API tests in a browser; measure size/time. Harness in `spikes/pyodide/` (written; **not yet run**, results to be recorded here) | numbers recorded here |
 | 1 | `power-plant` Angular module with routes, banner, dashboard card; `HttpEngine`; schema-driven forms; data entry (manual/Excel/online) ported from the prototype; result viewer | analysis of a GT file end to end inside MEASUR |
 | 2 | `PyodideEngine`; offline operation; emissions and effluent tabs | same flow with no server running |
 | 3 | PFD tab (SVG editor, playback, comparison, water Sankey) ported to Angular; report tab; MEASUR report rollup entry | PFD saved/restored via persistence layer |
