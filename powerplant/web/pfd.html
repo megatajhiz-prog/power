@@ -115,7 +115,7 @@ textarea{width:100%;min-height:200px;font-family:var(--mono);font-size:11.5px;di
     <div class="f">پخش تاریخی
       <div class="seg"><button id="pbopen">باز کردن</button><button id="pblive" disabled>بازگشت به زنده</button></div></div>
     <label class="f" for="pbsrc">منبع
-      <select id="pbsrc"><option value="sample">روز نمونهٔ شبیه‌سازی‌شده (۲۸۸ نمونه، ۵ دقیقه)</option><option value="live">ضبط زندهٔ همین صفحه</option><option value="csv">داده بارگذاری‌شده (CSV)</option></select></label>
+      <select id="pbsrc"><option value="sample">روز نمونهٔ شبیه‌سازی‌شده (۲۸۸ نمونه، ۵ دقیقه)</option><option value="live">ضبط زندهٔ همین صفحه</option><option value="csv">داده بارگذاری‌شده (CSV)</option><option value="api">پاسخ API</option></select></label>
     <div class="f">پخش<div class="seg"><button id="pbplay" disabled>▶</button></div></div>
     <label class="f" for="pbspd">سرعت<select id="pbspd"><option value="1">۱×</option><option value="4">۴×</option><option value="16">۱۶×</option></select></label>
     <input type="range" id="pbpos" min="0" max="0" value="0" disabled aria-label="موقعیت زمانی">
@@ -125,6 +125,9 @@ textarea{width:100%;min-height:200px;font-family:var(--mono);font-size:11.5px;di
     <details id="csvbox"><summary>بارگذاری داده تاریخی (CSV)</summary>
       <p class="pbmsg">سطر اول: نام تگ‌ها (مثل T_amb, P_gen, eta_c, HR). ستون اول زمان. تگ‌های ناشناخته نادیده گرفته می‌شوند و تگ‌های غایب روی مقدار اسمی می‌مانند.</p>
       <textarea id="csvtxt" spellcheck="false" aria-label="CSV تاریخی"></textarea><div class="seg"><button id="csvgo">بارگذاری و پخش</button></div> <span class="pbmsg" id="csvmsg"></span></details>
+    <details id="apibox"><summary>بارگذاری پاسخ API تحلیل (نتیجهٔ واقعی روی نمودار)</summary>
+      <p class="pbmsg">خروجی JSON دستور <code>python -m powerplant.api request.json</code> را بچسبانید. نتیجهٔ تک‌دوره‌ای یک فریم و نتیجهٔ دوره‌ای (روزانه/ماهانه/سالانه) یک فریم برای هر دوره می‌سازد. فقط شاخص‌هایی که معادل تگ نمودارند نمایش داده می‌شوند (توان خروجی و نرخ حرارت)؛ بقیهٔ تگ‌ها روی مقدار اسمی دمو می‌مانند و داده واقعی نیستند؛ برای تفسیر به جدول نتیجه مراجعه کنید.</p>
+      <textarea id="apitxt" spellcheck="false" aria-label="پاسخ API"></textarea><div class="seg"><button id="apigo">بارگذاری و پخش</button></div> <span class="pbmsg" id="apimsg"></span></details>
     <div id="cmpout" style="flex:1 1 100%"></div>
   </div>
   <div class="main">
@@ -639,6 +642,7 @@ function pbOpen(){
   let fr,lb;
   if(pb.src==='sample'){const g=genDay();fr=g.fr;lb=g.lb}
   else if(pb.src==='live'){fr=pb.liveRec.slice();lb=fr.map((_,i)=>'−'+(fr.length-1-i)+' ثانیه');if(fr.length<3){q('pblab').textContent='ضبط زنده هنوز کافی نیست';return}}
+  else if(pb.src==='api'){if(!pb.api){q('apibox').open=true;q('apimsg').textContent='ابتدا پاسخ API را بارگذاری کنید';return}fr=pb.api.fr;lb=pb.api.lb}
   else{if(!pb.csv){q('csvbox').open=true;q('csvmsg').textContent='ابتدا CSV را بارگذاری کنید';return}fr=pb.csv.fr;lb=pb.csv.lb}
   if(!pb.active)pb.saved=snapCur();
   pb.frames=fr;pb.labels=lb;pb.active=true;
@@ -653,7 +657,25 @@ function pbPlay(){
   const sp=+q('pbspd').value;
   pb.timer=setInterval(()=>{if(pb.i>=pb.frames.length-1){pbStop();return}pbShow(pb.i+1)},Math.max(30,250/sp));
 }
-q('pbsrc').addEventListener('change',e=>{pb.src=e.target.value;if(pb.src==='csv')q('csvbox').open=true});
+q('pbsrc').addEventListener('change',e=>{pb.src=e.target.value;if(pb.src==='csv')q('csvbox').open=true;if(pb.src==='api')q('apibox').open=true});
+function apiFrame(o){ /* API summary/table row -> PFD tags; only mappable indices */
+  const base={};for(const t in CAT)if(!CAT[t].derived)base[t]=CAT[t].nom;const used=[];
+  if(typeof o.p_el_kw==='number'){base.P_gen=o.p_el_kw/1000;used.push('P_gen')}
+  if(typeof o.hr_kj_kwh==='number'){base.HR=o.hr_kj_kwh;used.push('HR')}
+  for(const k in o)if(CAT[k]&&!CAT[k].derived&&typeof o[k]==='number'&&!used.includes(k)){base[k]=o[k];used.push(k)}
+  return{base,used};
+}
+function parseApi(txt){
+  const r=JSON.parse(txt);if(!r||r.ok===false)throw new Error((r&&r.error)||'پاسخ خطا است');
+  const rows=r.mode==='periods'&&Array.isArray(r.table)?r.table.filter(x=>(x.n_used||0)>0).map(x=>({o:x,l:String(x.period).slice(0,10)})):r.summary?[{o:r.summary,l:'نتیجهٔ کل'}]:[];
+  if(!rows.length)throw new Error('نتیجه‌ای برای نمایش نیست (summary یا table خالی است)');
+  const save=snapCur(),fr=[],lb=[],used=new Set();
+  for(const {o,l} of rows){const m=apiFrame(o);m.used.forEach(u=>used.add(u));Object.assign(cur,m.base);derive();fr.push(snapCur());lb.push(l+(r.unit_type?' · '+r.unit_type:''))}
+  Object.assign(cur,save);
+  if(!used.size)throw new Error('هیچ شاخصی با تگ‌های این نمودار تطبیق نکرد (فعلاً توان خروجی و نرخ حرارت)');
+  return{fr,lb,used:[...used],unit:r.unit_type};
+}
+q('apigo').addEventListener('click',()=>{try{pb.api=parseApi(q('apitxt').value);q('apimsg').textContent=`${pb.api.fr.length} فریم · تگ‌های واقعی: ${pb.api.used.join('، ')}${pb.api.unit&&pb.api.unit!=='GT'?' · توجه: نمودار فعلی قالب توربین گازی است، واحد نتیجه '+pb.api.unit:''}`;pb.src='api';q('pbsrc').value='api';pbStop();pbOpen()}catch(e){q('apimsg').textContent='▲ '+e.message}});
 q('pbopen').addEventListener('click',()=>{pbStop();pbOpen()});
 q('pblive').addEventListener('click',pbGoLive);
 q('pbplay').addEventListener('click',pbPlay);

@@ -62,3 +62,4 @@ Implements the SRS: data catalogue, database, validation, and the first modules.
 
 ## PFD prototype (phase 4)
 `python -m powerplant.api --serve 8080` also serves the interactive PFD at `/pfd`: editable per-plant diagrams (undo/redo, versions, validation), historical playback (simulated day, live recording or pasted CSV with tag columns), before/after comparison, and a water-balance Sankey. All values in it are simulated or user-typed demo data; it is not yet connected to the analysis API, and the PFD/versions are stored only in the browser (`localStorage`), not in the `pfd_*` database tables.
+The PFD can also load a real API response (single result or a daily/monthly/yearly trend) into its playback: only indices that map to diagram tags are shown (output power and heat rate for now); other tags stay at demo nominal values.
