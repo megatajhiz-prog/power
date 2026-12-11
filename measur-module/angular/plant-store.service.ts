@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
-import { makeBundle, validateBundle, planImport, versionsToDrop, Bundle, ImportPolicy, PfdRecord, PfdVersion, PlantRecord } from '../core/persistence-model';
+import { makeBundle, validateBundle, planImport, versionsToDrop, Bundle, DatasetRecord, ImportPolicy, PfdRecord, PfdVersion, PlantRecord } from '../core/persistence-model';
 
 const DB_NAME = 'power-plant';
-const DB_VERSION = 1;
-const STORES = ['powerPlants', 'powerPlantPfds', 'powerPlantPfdVersions'] as const;
+const DB_VERSION = 2; // 2: + powerPlantDatasets
+const STORES = ['powerPlants', 'powerPlantPfds', 'powerPlantPfdVersions', 'powerPlantDatasets'] as const;
 export const MAX_PFD_VERSIONS = 30;
 
 /**
@@ -37,10 +37,26 @@ export class PlantStoreService {
   listPlants(): Promise<PlantRecord[]> { return this.tx('powerPlants', 'readonly', s => s.getAll()); }
   getPlant(id: string): Promise<PlantRecord | undefined> { return this.tx('powerPlants', 'readonly', s => s.get(id)); }
   async savePlant(p: PlantRecord): Promise<void> { await this.tx('powerPlants', 'readwrite', s => s.put({ ...p, updatedAt: new Date().toISOString() })); }
+  /** Merge into the stored form (tabs share one record, so never write a stale whole copy). */
+  async patchPlantForm(id: string, patch: Record<string, unknown>): Promise<PlantRecord | undefined> {
+    const p = await this.getPlant(id);
+    if (!p) return undefined;
+    const next = { ...p, form: { ...(p.form as Record<string, unknown>), ...patch } };
+    await this.savePlant(next);
+    return next;
+  }
   async deletePlant(id: string): Promise<void> {
     for (const d of (await this.listPfds()).filter(x => x.plantId === id)) await this.deletePfd(d.id);
+    for (const d of await this.listDatasets(id)) await this.deleteDataset(d.id);
     await this.tx('powerPlants', 'readwrite', s => s.delete(id));
   }
+  async listDatasets(plantId?: string): Promise<DatasetRecord[]> {
+    const all = await this.tx('powerPlantDatasets', 'readonly', s => s.getAll());
+    return plantId ? all.filter(d => d.plantId === plantId) : all;
+  }
+  getDataset(id: string): Promise<DatasetRecord | undefined> { return this.tx('powerPlantDatasets', 'readonly', s => s.get(id)); }
+  async saveDataset(d: DatasetRecord): Promise<void> { await this.tx('powerPlantDatasets', 'readwrite', s => s.put({ ...d, updatedAt: new Date().toISOString() })); }
+  async deleteDataset(id: string): Promise<void> { await this.tx('powerPlantDatasets', 'readwrite', s => s.delete(id)); }
   listPfds(): Promise<PfdRecord[]> { return this.tx('powerPlantPfds', 'readonly', s => s.getAll()); }
   listVersions(): Promise<PfdVersion[]> { return this.tx('powerPlantPfdVersions', 'readonly', s => s.getAll()); }
 
@@ -56,7 +72,7 @@ export class PlantStoreService {
     await this.tx('powerPlantPfds', 'readwrite', s => s.delete(id));
   }
 
-  async exportBundle(): Promise<Bundle> { return makeBundle(await this.listPlants(), await this.listPfds(), await this.listVersions()); }
+  async exportBundle(): Promise<Bundle> { return makeBundle(await this.listPlants(), await this.listPfds(), await this.listVersions(), await this.listDatasets()); }
 
   /** Returns the problems when the file is not importable; writes nothing in that case. */
   async importBundle(raw: unknown, policy: ImportPolicy): Promise<{ ok: true; plants: number } | { ok: false; errors: string[] }> {
@@ -66,6 +82,7 @@ export class PlantStoreService {
     for (const p of plan.plants) await this.tx('powerPlants', 'readwrite', s => s.put(p));
     for (const d of plan.pfds) await this.tx('powerPlantPfds', 'readwrite', s => s.put(d));
     for (const x of plan.versions) await this.tx('powerPlantPfdVersions', 'readwrite', s => s.put(x));
+    for (const x of plan.datasets) await this.tx('powerPlantDatasets', 'readwrite', s => s.put(x));
     return { ok: true, plants: plan.plants.length };
   }
 }

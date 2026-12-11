@@ -82,8 +82,9 @@ test('series: timestamps, delimiters, mapping, skipped rows', () => {
 test('bundle: roundtrip, validation, newer schema, import plans', () => {
   const plants = [{ id: 'p1', name: 'Plant', kind: 'efficiency' as const, form: {}, updatedAt: '2024-01-01' }];
   const pfds = [{ id: 'd1', plantId: 'p1', name: 'PFD', diagram: {}, updatedAt: '2024-01-01' }];
+  const ds = { id: 's1', plantId: 'p1', name: 'D', source: 'file' as const, unit: 'GT' as const, series: { columns: ['timestamp', 'p_el_kw'], rows: [['2024-01-01 00:00:00', 1]] }, createdAt: 'a', updatedAt: 'a' };
   const versions = [1, 2, 3].map(i => ({ id: 'v' + i, pfdId: 'd1', label: 'v' + i, diagram: {}, savedAt: `2024-01-0${i}` }));
-  const b = makeBundle(plants, pfds, versions, new Date('2024-02-01T00:00:00Z'));
+  const b = makeBundle(plants, pfds, versions, [ds], new Date('2024-02-01T00:00:00Z'));
   const back = JSON.parse(JSON.stringify(b));
   const v = validateBundle(back);
   assert.ok(v.ok);
@@ -98,6 +99,13 @@ test('bundle: roundtrip, validation, newer schema, import plans', () => {
   assert.notEqual(both.plants[0].id, 'p1');
   assert.equal(both.pfds[0].plantId, both.plants[0].id);
   assert.ok(both.versions.every(x => x.pfdId === both.pfds[0].id));
+  assert.equal(both.datasets[0].plantId, both.plants[0].id); assert.notEqual(both.datasets[0].id, 's1');
+  assert.equal(rep.datasets[0].id, 's1');
+  assert.equal(validateBundle({ ...back, datasets: [{ id: 'x', plantId: 'zz', series: { columns: [], rows: [] } }] }).ok, false);
+  assert.equal(validateBundle({ ...back, datasets: [{ id: 'x', plantId: 'p1' }] }).ok, false);
+  const { datasets: _omit, ...v1 } = back; const old = validateBundle({ ...v1, schema_version: 1 });
+  assert.ok(old.ok && old.bundle.datasets.length === 0);                       // schema 1 files still import
+  assert.equal(validateBundle(v1).ok, false);                                  // schema 2 must carry datasets
   assert.deepEqual(versionsToDrop(versions, 'd1', 2), ['v1']);
   assert.deepEqual(versionsToDrop(versions, 'd1', 0).sort(), ['v1', 'v2', 'v3']);
 });

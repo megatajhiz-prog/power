@@ -32,6 +32,8 @@ export interface EfficiencyForm {
   steady: 'auto' | 'on' | 'off';
   extra: Record<string, string>;
   periods: Periods;
+  /** id of the dataset (Baseline tab) the analysis uses */
+  datasetId?: string;
 }
 
 export interface Gate {

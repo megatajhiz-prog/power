@@ -57,3 +57,10 @@ Data shape rule from MEASUR's docs: trace create, edit, duplicate, delete, impor
 3. Where do OPC UA/MQTT run in a MEASUR deployment (Electron main process only)?
 4. Units: MEASUR has its own imperial/metric settings; our modules are SI. Convert at the adapter, never in forms.
 5. Language: MEASUR UI is English with i18n; our UI is Persian (RTL). Needs the i18n route and RTL review.
+
+
+## Baseline tab (data entry) - status
+- Core (`core/dataset.ts`, tested): Excel grid -> table (raw serial dates, no time-zone shift), manual grid -> series with per-cell errors, sort/de-duplicate, summary (span, median step, irregular flag, missing/min/max), date-range filter, merge, online config (default 1 s, minimum 100 ms) and a bounded `LiveBuffer`.
+- Datasets are stored in their own IndexedDB store `powerPlantDatasets`; the backup bundle is now schema 2 (`datasets`); schema-1 files still import.
+- Analysis tab now takes its data from the chosen dataset (no more paste box). Tabs read the plant by route id and write with `patchPlantForm`, so they cannot overwrite each other's fields.
+- Not done: live connection needs the desktop `LiveBridge` (no implementation yet); Jalali dates; resampling/merge UI; the Angular templates are unchecked (class code was type-checked only against hand-written stubs).

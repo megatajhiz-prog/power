@@ -23,7 +23,9 @@ export const POWER_PLANT_ROUTES: Routes = [
       ...POWER_PLANT_MAIN_VIEWS.map(view => ({ path: view, data: { mainView: view },
         loadComponent: view === 'analysis'
           ? () => import('./tabs/analysis-tab.component').then(m => m.AnalysisTabComponent)
-          : () => import('./tabs/placeholder-tab.component').then(m => m.PlaceholderTabComponent) })),
+          : view === 'baseline'
+            ? () => import('./tabs/baseline-tab.component').then(m => m.BaselineTabComponent)
+            : () => import('./tabs/placeholder-tab.component').then(m => m.PlaceholderTabComponent) })),
     ],
   },
 ];
