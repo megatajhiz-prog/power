@@ -200,3 +200,10 @@ export class LiveBuffer {
   toSeries(): SeriesPayload { return { columns: [...this.cols], rows: this.rows.map(r => [...r]) }; }
   clear() { this.rows = []; this.dropped = 0; }
 }
+
+/** Keep the timestamp and only the columns whose name is in `names` (a unit's variable catalogue); a dataset can then serve any unit. */
+export function restrictToCatalogue(s: SeriesPayload, names: Iterable<string>): SeriesPayload {
+  const ok = new Set(names);
+  const keep = s.columns.map((c, i) => (i === 0 || ok.has(c) ? i : -1)).filter(i => i >= 0);
+  return { columns: keep.map(i => s.columns[i]), rows: s.rows.map(r => keep.map(i => r[i])) };
+}

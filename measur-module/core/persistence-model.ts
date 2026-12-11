@@ -21,6 +21,8 @@ export interface DatasetRecord {
   series: SeriesPayload;
   /** original header -> variable, so a re-import of the same file keeps the user's choices */
   mapping?: Record<string, string>;
+  /** 'effluent' datasets hold <stream>.<param> columns and are hidden from the efficiency/emissions pickers; absent = plant data */
+  purpose?: 'plant' | 'effluent';
   createdAt: string; updatedAt: string;
 }
 export interface PfdRecord { id: string; plantId: string; name: string; diagram: unknown; updatedAt: string; }

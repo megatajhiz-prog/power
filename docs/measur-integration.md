@@ -64,3 +64,9 @@ Data shape rule from MEASUR's docs: trace create, edit, duplicate, delete, impor
 - Datasets are stored in their own IndexedDB store `powerPlantDatasets`; the backup bundle is now schema 2 (`datasets`); schema-1 files still import.
 - Analysis tab now takes its data from the chosen dataset (no more paste box). Tabs read the plant by route id and write with `patchPlantForm`, so they cannot overwrite each other's fields.
 - Not done: live connection needs the desktop `LiveBridge` (no implementation yet); Jalali dates; resampling/merge UI; the Angular templates are unchecked (class code was type-checked only against hand-written stubs).
+
+## Emissions and effluent tabs - status
+- Core `core/env.ts` (tested, incl. against the real Python service): catalogues (species, limit units, effluent parameters, stream types, destinations), `statusOf` (compliant/warning/exceeded/none, warn at 0.9 by default), `emissionView`/`effluentView` (API response -> typed view), `guessEffluentColumn`, `checkEffluentColumns`.
+- Emissions tab: dataset from the Baseline tab, reference O2, fuel, hours, fuel constants, limits editor (no limits built in - the user enters the permit values), GWP editor, result table with status, CO2 / CO2-eq intensity, notes, findings and actions.
+- Effluent tab: streams and limits editors, its own import (file or paste; columns `<stream>.<param>`, header-to-column mapping with guesses), stored as datasets with `purpose: 'effluent'`, per-stream tables and site summary.
+- Not done: effluent range filter/manual entry/live data, charts, cooling-tower salt balance and PV avoided CO2 (not in the API), status colours need CSS classes `status-compliant|warning|exceeded|none` in the host app. Angular templates remain uncompiled.

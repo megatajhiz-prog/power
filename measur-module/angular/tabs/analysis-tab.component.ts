@@ -7,6 +7,7 @@ import { EngineError } from '../../core/engine';
 import { AnalysisResponse, Periods, Schema, UnitType } from '../../core/types';
 import { EfficiencyForm, buildEfficiencyRequest, gate } from '../../core/request-builder';
 import { SeriesPayload } from '../../core/types';
+import { restrictToCatalogue } from '../../core/dataset';
 import { DatasetRecord } from '../../core/persistence-model';
 
 const EMPTY: EfficiencyForm = { unit: 'GT', reference: {}, statics: {}, prices: {}, steady: 'auto', extra: {}, periods: '' };
@@ -71,9 +72,7 @@ export class AnalysisTabComponent {
   readonly series = computed<SeriesPayload | null>(() => {
     const d = this.datasets().find(x => x.id === this.form().datasetId);
     const sc = this.schema(); if (!d || !sc) return null;
-    const names = new Set(sc[this.form().unit].variables.map(v => v.name));
-    const keep = d.series.columns.map((c, i) => (i === 0 || names.has(c) ? i : -1)).filter(i => i >= 0);
-    return { columns: keep.map(i => d.series.columns[i]), rows: d.series.rows.map(r => keep.map(i => r[i])) };
+    return restrictToCatalogue(d.series, sc[this.form().unit].variables.map(v => v.name));
   });
   readonly gateState = computed(() => {
     const sc = this.schema(), s = this.series();
@@ -89,7 +88,7 @@ export class AnalysisTabComponent {
   private async load() {
     const p = await this.store.getPlant(this.plantId);
     if (p) this.form.set({ ...EMPTY, ...(p.form as Partial<EfficiencyForm>) });
-    this.datasets.set(await this.store.listDatasets(this.plantId));
+    this.datasets.set((await this.store.listDatasets(this.plantId)).filter(d => d.purpose !== 'effluent'));
   }
   pickDataset(id: string) { this.patch({ datasetId: id || undefined }); }
   missingText() { const g = this.gateState(); return [...g.missingColumns, ...g.missingConstants, ...g.missingReference].join(', '); }

@@ -97,3 +97,9 @@ test('LiveBuffer: bounded, counts drops, ignores stale/bad stamps, snapshot is a
   s.rows[0][1] = 999; assert.equal(b.toSeries().rows[0][1], 2);
   b.clear(); assert.equal(b.length, 0);
 });
+
+import { restrictToCatalogue } from '../core/dataset';
+test('restrictToCatalogue keeps time and known columns in order', () => {
+  const r = restrictToCatalogue(S([['2024-01-01 00:00:00', 1, 2]]), ['b']);
+  assert.deepEqual(r, { columns: ['timestamp', 'b'], rows: [['2024-01-01 00:00:00', 2]] });
+});

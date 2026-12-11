@@ -2,8 +2,9 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, ChildProcess } from 'node:child_process';
 import { HttpEngine, EngineError } from '../core/engine';
-import { buildEfficiencyRequest, buildEffluentRequest, EfficiencyForm } from '../core/request-builder';
+import { buildEfficiencyRequest, buildEffluentRequest, buildEmissionsRequest, EfficiencyForm } from '../core/request-builder';
 import { SeriesPayload } from '../core/types';
+import { emissionView, effluentView } from '../core/env';
 
 const repo = process.env['PPEE_REPO'] ?? '..';
 const port = 18000 + Math.floor(Math.random() * 1000);
@@ -64,4 +65,34 @@ test('effluent request from the builder runs', async () => {
 
 test('unreachable service raises EngineError with a useful message', async () => {
   await assert.rejects(new HttpEngine('http://127.0.0.1:9').analyze({ unit_type: 'GT', data: { columns: [], rows: [] } }), (e: unknown) => e instanceof EngineError && /Cannot reach/.test((e as Error).message));
+});
+
+test('emissions request from the builder runs and maps to the view', async () => {
+  const eng = new HttpEngine(`http://127.0.0.1:${port}`);
+  const rows: SeriesPayload['rows'] = [];
+  for (let i = 0; i < 60; i++) rows.push([new Date(Date.UTC(2024, 0, 1, 0, i)).toISOString().slice(0, 19).replace('T', ' '),
+    40 + Math.sin(i) * .3, 10 + Math.sin(i / 3) * .2, 14 + Math.sin(i / 5) * .05, 800000 + Math.sin(i) * 100, 100000 + Math.sin(i) * 50, 5.6 + Math.sin(i / 4) * .01]);
+  const b = buildEmissionsRequest({ unit: 'GT', refO2: '15', fuel: 'natural_gas', annualHours: '8000', limits: [{ species: 'NOx', value: '50', unit: 'mg/Nm3', ref: '15' }],
+    gwp: [], statics: { fuel_lhv_kj_kg: '48000', fuel_carbon_mass_frac: '0.75' }, steady: 'off' },
+    { columns: ['timestamp', 'nox_ppm', 'co_ppm', 'o2_stack_pct', 'stack_flow_nm3_h', 'p_el_kw', 'fuel_flow_kg_s'], rows });
+  b.request!.options = { ...b.request!.options, flatline_n: 100000 };
+  const r = await eng.analyze(b.request!);
+  assert.equal(r.ok, true, r.error ?? '');
+  const v = emissionView(r);
+  const nox = v.rows.find(x => x.species === 'NOx')!;
+  assert.ok(nox.ratio !== null && nox.ratio > 1 && nox.status === 'exceeded');
+  assert.ok(v.rows.some(x => x.species === 'CO2' && x.status === 'none'));
+  assert.ok(v.co2Intensity !== null && v.co2Intensity > 300);
+});
+
+test('effluent response maps to the view with a site summary', async () => {
+  const eng = new HttpEngine(`http://127.0.0.1:${port}`);
+  const rows: SeriesPayload['rows'] = [];
+  for (let i = 0; i < 24; i++) rows.push([`2024-03-01 ${String(i).padStart(2, '0')}:00:00`, 50 + (i % 3), 15 + (i % 2)]);
+  const b = buildEffluentRequest({ streams: [{ code: 'oily', type: 'oily_water', dest: 'surface_water' }], limits: [{ param: 'oil_grease_mg_l', kind: 'max', max: '10' }], pElMwhPeriod: '100' },
+    { columns: ['timestamp', 'oily.flow_m3_h', 'oily.oil_grease_mg_l'], rows });
+  const v = effluentView(await eng.analyze(b.request!));
+  assert.equal(v.streams[0].status, 'exceeded');
+  assert.equal(v.streams[0].params[0].status, 'exceeded');
+  assert.equal(v.site?.exceeded, 1);
 });

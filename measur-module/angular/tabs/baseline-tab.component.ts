@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LangService } from '../lang.service';
+import { readTableFromFile } from '../file-table';
 import { PlantStoreService } from '../plant-store.service';
 import { POWER_PLANT_ENGINE } from '../engine.token';
 import { POWER_PLANT_LIVE_BRIDGE } from '../live-bridge.token';
@@ -9,7 +10,7 @@ import { Schema, SeriesPayload, UnitType } from '../../core/types';
 import { guessVariable } from '../../core/request-builder';
 import { ParsedTable, parseDelimited, toSeries } from '../../core/series';
 import { CellError, LiveBuffer, OnlineConfig, OnlinePoint, cleanSeries, defaultOnlineConfig, filterRange, generateTimestamps,
-  gridToTable, manualToSeries, summarize, validateOnlineConfig } from '../../core/dataset';
+  manualToSeries, summarize, validateOnlineConfig } from '../../core/dataset';
 
 type Mode = 'file' | 'manual' | 'online';
 const MANUAL_MAX_ROWS = 500;
@@ -201,7 +202,7 @@ export class BaselineTabComponent {
     const f = (p?.form ?? {}) as { unit?: UnitType; datasetId?: string };
     if (f.unit) this.unit.set(f.unit);
     this.activeId.set(f.datasetId);
-    this.datasets.set((await this.store.listDatasets(this.plantId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+    this.datasets.set((await this.store.listDatasets(this.plantId)).filter(d => d.purpose !== 'effluent').sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
   }
 
   async setUnit(u: UnitType) {
@@ -221,13 +222,7 @@ export class BaselineTabComponent {
     if (!f) return;
     this.error.set(''); this.name.set(f.name.replace(/\.[^.]+$/, ''));
     try {
-      if (/\.xlsx?$/i.test(f.name)) {
-        const XLSX = await import('xlsx');
-        // raw serial numbers (cellDates:false): the time zone of the browser must not shift timestamps
-        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
-        const grid = XLSX.utils.sheet_to_json<Array<string | number | null>>(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
-        this.setTable(gridToTable(grid, 0));
-      } else this.onText(await f.text());
+      this.setTable(await readTableFromFile(f));
     } catch (e) { this.error.set(this.lang.tr('data.parseError', { msg: String((e as Error).message ?? e) })); }
   }
   onText(text: string) {
@@ -285,7 +280,7 @@ export class BaselineTabComponent {
     try {
       const now = new Date().toISOString();
       const source: DataSource = this.mode() === 'file' ? 'file' : this.mode();
-      const rec: DatasetRecord = { id: this.store.newId(), plantId: this.plantId, name: this.name().trim(), source, unit: this.unit(), series,
+      const rec: DatasetRecord = { purpose: 'plant', id: this.store.newId(), plantId: this.plantId, name: this.name().trim(), source, unit: this.unit(), series,
         mapping: source === 'file' ? { ...this.mapping() } : undefined, createdAt: now, updatedAt: now };
       await this.store.saveDataset(rec);
       if (!this.activeId()) await this.setActive(rec.id);

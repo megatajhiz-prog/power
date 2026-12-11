@@ -25,7 +25,11 @@ export const POWER_PLANT_ROUTES: Routes = [
           ? () => import('./tabs/analysis-tab.component').then(m => m.AnalysisTabComponent)
           : view === 'baseline'
             ? () => import('./tabs/baseline-tab.component').then(m => m.BaselineTabComponent)
-            : () => import('./tabs/placeholder-tab.component').then(m => m.PlaceholderTabComponent) })),
+            : view === 'emissions'
+              ? () => import('./tabs/emissions-tab.component').then(m => m.EmissionsTabComponent)
+              : view === 'effluent'
+                ? () => import('./tabs/effluent-tab.component').then(m => m.EffluentTabComponent)
+                : () => import('./tabs/placeholder-tab.component').then(m => m.PlaceholderTabComponent) })),
     ],
   },
 ];
