@@ -18,3 +18,8 @@ test('wide CSV parsing', () => {
   const s = Cr.parseWide('time,a,b\n2024-01-01 00:00:00,1,2\n2024-01-01 00:01:00,3,4\n');
   assert.equal(s.n, 2); assert.deepEqual(s.names, ['a', 'b']);
 });
+test('API response is flattened to api.* tags (nested result sections included)', () => {
+  const s = Cr.seriesFromApi({ ok: true, summary: { hr: 10500 }, gap: { total: 5 }, result: { x: { y: 2 } }, report: { n_rows: 9 } });
+  assert.ok(s.names.includes('api.hr') && s.names.includes('api.gap.total') && s.names.includes('api.result.x.y'));
+  assert.ok(!s.names.some(n => n.includes('n_rows')));
+});

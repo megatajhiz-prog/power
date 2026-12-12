@@ -30,7 +30,7 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .pal-item:hover{border-color:var(--sel);color:var(--ink)}.pal-item.armed{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 14%,var(--panel2))}.pal-item svg{width:52px;height:40px;color:var(--ink)}
 .stage{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto}
 .canvas{position:relative;overflow:hidden;background:var(--bg);min-height:0;touch-action:none}
-#cv{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+#cv{direction:ltr;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
 .hint{position:absolute;inset-inline-start:50%;bottom:12px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:5px 12px;border-radius:99px;font-size:12px;pointer-events:none;opacity:.92}
 [dir=rtl] .hint{transform:translateX(50%)}
 .mini{position:absolute;inset-inline-end:10px;bottom:10px;width:190px;height:124px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}.mini svg{width:100%;height:100%;display:block}
@@ -423,6 +423,8 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     const put = (k, v) => { if (typeof v === 'number' && isFinite(v) && !cols[k]) { cols[k] = Float64Array.of(v); names.push(k); } };
     for (const sec of ['summary', 'gap', 'uncertainty']) if (resp && resp[sec]) for (const [k, v] of Object.entries(resp[sec])) put('api.' + (sec === 'summary' ? '' : sec + '.') + k, v);
     if (resp && Array.isArray(resp.table)) resp.table.forEach(r => { const key = r.species || r.code || r.period || ''; for (const [k, v] of Object.entries(r)) put('api.' + (key ? key + '.' : '') + k, v); });
+    const walk = (o, pre, depth) => { if (!o || typeof o !== 'object' || depth > 3) return; for (const [k, v] of Object.entries(o)) { if (typeof v === 'number') put(pre + k, v); else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, pre + k + '.', depth + 1); } };
+    if (resp) for (const [k, v] of Object.entries(resp)) if (!['summary', 'gap', 'uncertainty', 'table', 'report'].includes(k)) walk({ [k]: v }, 'api.', 0);
     if (resp && typeof resp.co2_intensity_kg_mwh === 'number') put('api.co2_intensity_kg_mwh', resp.co2_intensity_kg_mwh);
     return { names, times: [Date.now()], cols, n: 1, skipped: 0 };
   }
@@ -845,6 +847,8 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     tplGt: 'Gas turbine (simple cycle)', tplCc: 'Combined cycle 1×1', tplSt: 'Steam power plant', tplPv: 'Solar PV plant', tplWater: 'Water & effluent', tplEmpty: 'Empty sheet', tplDg: 'Diesel generator plant',
     legend: 'Line legend', selected: 'selected', zoom: 'Zoom', issues: 'issues', fitSheet: 'Fit sheet', exportJson: 'Export JSON', hostTip: 'Drop instruments on a line or equipment to attach them.',
     err: 'Error', warn: 'Warning', info: 'Info', go: 'Go to', unknownTag: 'Tag not in data', mass: 'Mass balance',
+    anaMenu: 'Run efficiency analysis…', anaTitle: 'Run analysis (/analyze)', anaNode: 'Unit', anaNoUnit: 'No analysable unit on the drawing (GT, ST, HRSG, DG, GE, SE, PV).', anaNoData: 'Load or generate time-series data first (bottom bar).',
+    anaMap: 'Column ← tag', anaConst: 'constant', anaRef: 'Reference (design) data', anaRun: 'Run', anaRunning: 'Running…', anaWarn: 'Warnings', anaResult: 'Results', anaApply: 'Bind results as api.* tags', anaServer: 'Cannot reach the analysis service; open this page from python -m powerplant.api --serve.', anaFail: 'Analysis failed', anaRows: 'rows sent', anaBound: 'tags added', anaStatic: 'Constants',
   };
   const fa = {
     app: 'PFD Studio', file: 'فایل', edit: 'ویرایش', view: 'نما', newFrom: 'جدید از قالب', open: 'باز کردن…', save: 'ذخیرهٔ فایل', exportSvg: 'خروجی SVG', exportPng: 'خروجی PNG', print: 'چاپ / PDF',
@@ -866,6 +870,8 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     tplGt: 'توربین گاز (سیکل ساده)', tplCc: 'سیکل ترکیبی ۱×۱', tplSt: 'نیروگاه بخار', tplPv: 'نیروگاه خورشیدی', tplWater: 'آب و پساب', tplEmpty: 'صفحهٔ خالی', tplDg: 'نیروگاه دیزل ژنراتور',
     legend: 'راهنمای خطوط', selected: 'انتخاب‌شده', zoom: 'بزرگ‌نمایی', issues: 'مورد', fitSheet: 'کل صفحه', exportJson: 'خروجی JSON', hostTip: 'ابزار دقیق را روی خط یا تجهیز رها کنید تا متصل شود.',
     err: 'خطا', warn: 'هشدار', info: 'اطلاع', go: 'برو به', unknownTag: 'تگ در داده نیست', mass: 'موازنهٔ جرم',
+    anaMenu: 'اجرای تحلیل بازده…', anaTitle: 'اجرای تحلیل (/analyze)', anaNode: 'واحد', anaNoUnit: 'واحد قابل تحلیل در نقشه نیست (GT، ST، HRSG، DG، GE، SE، PV).', anaNoData: 'ابتدا داده سری زمانی را بارگذاری یا تولید کنید (نوار پایین).',
+    anaMap: 'ستون ← تگ', anaConst: 'مقدار ثابت', anaRef: 'داده مرجع (طراحی)', anaRun: 'اجرا', anaRunning: 'در حال اجرا…', anaWarn: 'هشدارها', anaResult: 'نتایج', anaApply: 'اتصال نتایج به‌صورت تگ api.*', anaServer: 'سرویس تحلیل در دسترس نیست؛ صفحه را از python -m powerplant.api --serve باز کنید.', anaFail: 'تحلیل ناموفق بود', anaRows: 'ردیف ارسال شد', anaBound: 'تگ افزوده شد', anaStatic: 'مقادیر ثابت',
   };
   return { en, fa };
 });
@@ -889,22 +895,23 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     const filt = N('inlet_filter', 120, 300), g = N('gt', 340, 320), gen = N('generator', 560, 343), tr = N('transformer', 680, 320), br = N('breaker', 690, 460), gr = N('grid', 760, 560);
     const gas = N('gas_grid', 80, 120), skid = N('fuel_skid', 220, 105), st = N('stack', 440, 520);
     P(filt, 'out', g, 'air', 'air', { label: 'Air', strm: '1', props: { t: 15, p: 101.3, flow: 340 } });
-    P(gas, 'out', skid, 'in', 'fuel_gas', { label: 'Fuel gas', strm: '2', props: { t: 25, p: 3000, flow: 6 } });
-    P(skid, 'out', g, 'fuel', 'fuel_gas', { strm: '3', props: { t: 25, p: 2800, flow: 6 } });
-    P(g, 'exh', st, 'in', 'flue_gas', { label: 'Exhaust', strm: '4', props: { t: 540, p: 102, flow: 346 } });
+    P(gas, 'out', skid, 'in', 'fuel_gas', { label: 'Fuel gas', strm: '2', props: { t: 25, p: 3000, flow: 3.1 } });
+    P(skid, 'out', g, 'fuel', 'fuel_gas', { strm: '3', props: { t: 25, p: 2800, flow: 3.1 } });
+    P(g, 'exh', st, 'in', 'flue_gas', { label: 'Exhaust', strm: '4', props: { t: 540, p: 102, flow: 343.1 } });
     P(g, 'sh', gen, 'sh', 'shaft');
     P(gen, 'out', tr, 'lv', 'electric');
     P(tr, 'hv', br, 'in', 'electric');
     const mt = N('meter_kwh', 740, 500, { bind: [B('e_kwh', 'kWh', 'Energy')] });
     P(br, 'out', mt, 'in', 'electric'); P(mt, 'out', gr, 'in', 'electric');
-    g.name = 'Gas turbine'; g.props = { p_el: 50000 }; g.bind = [B('p_el_kw', 'kW', 'Power', { nominal: 50000, h: 52000, hh: 54000 })];
+    g.name = 'Gas turbine'; g.props = { p_el: 50000 }; g.bind = [B('p_el_kw', 'kW', 'Power', { nominal: 50000, h: 52000, hh: 54000 }), B('p_comp_out_kpa', 'kPa', 'Comp. out P', { nominal: 1500, show: false }), B('t_comp_out_c', '°C', 'Comp. out T', { nominal: 420, show: false })];
+    filt.bind = [B('p_amb_kpa', 'kPa', 'Ambient P', { nominal: 101.3, show: false })];
     const it = (k, host, x, y, b) => N(k, x, y, { host: host, bind: [b] });
     const pp = i => ({ type: 'pipe', id: d.pipes[i].id });
-    it('i_tt', pp(0), 200, 250, B('t_amb_c', '°C', 'Ambient T', { h: 45, hh: 50 }));
-    it('i_ft', pp(2), 300, 190, B('fuel_flow_kg_s', 'kg/s', 'Fuel flow', { nominal: 6, h: 7, hh: 8 }));
+    it('i_tt', pp(0), 200, 250, B('t_amb_c', '°C', 'Ambient T', { nominal: 15, h: 45, hh: 50 }));
+    it('i_ft', pp(2), 300, 190, B('fuel_flow_kg_s', 'kg/s', 'Fuel flow', { nominal: 3.1, h: 3.6, hh: 4 }));
     it('i_tt', pp(3), 470, 440, B('exh_t_c', '°C', 'Exhaust T', { nominal: 540, h: 600, hh: 640 }));
-    it('i_at_cond', pp(3), 380, 560, B('o2_stack_pct', '%', 'O₂ stack', { l: 11, ll: 9 }));
-    it('i_at_cond', pp(3), 560, 590, B('nox_ppm', 'ppm', 'NOx', { h: 25, hh: 40 }));
+    it('i_at_cond', pp(3), 380, 560, B('o2_stack_pct', '%', 'O₂ stack', { nominal: 13.5, l: 11, ll: 9 }));
+    it('i_at_cond', pp(3), 560, 590, B('nox_ppm', 'ppm', 'NOx', { nominal: 15, h: 25, hh: 40 }));
     d.sheet.w = 1300; d.sheet.h = 780;
     N('titleblock', 900, 650); N('legend', 1060, 360); N('streamtable', 700, 100);
     return d;
@@ -913,13 +920,13 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     const { d, N, P } = mk(Cr, 'Combined cycle 1×1', 'Combined cycle 1×1');
     const filt = N('inlet_filter', 80, 300), g = N('gt', 280, 320), gen = N('generator', 500, 343), stk = N('stack', 1000, 400);
     const hr = N('hrsg', 560, 400), stt = N('st', 780, 160), gen2 = N('generator', 940, 183), cnd = N('condenser', 780, 300), pm = N('pump_cent', 700, 620), ct = N('cooling_tower', 960, 560), cwp = N('pump_cent', 740, 760);
-    const gas = N('gas_grid', 60, 120), bus = N('busbar', 520, 520), tr = N('transformer', 640, 580), gr = N('grid', 740, 720);
+    const gas = N('gas_grid', 60, 120), bus = N('busbar', 1060, 100), tr = N('transformer', 1190, 180), gr = N('grid', 1180, 330);
     P(gen, 'out', bus, 't1', 'electric'); P(gen2, 'out', bus, 't3', 'electric'); P(bus, 'b1', tr, 'hv', 'electric'); P(tr, 'lv', gr, 'in', 'electric');
     P(filt, 'out', g, 'air', 'air', { strm: '1', props: { t: 15, flow: 340 } });
-    P(gas, 'out', g, 'fuel', 'fuel_gas', { strm: '2', props: { flow: 6 } });
+    P(gas, 'out', g, 'fuel', 'fuel_gas', { strm: '2', props: { flow: 3.1 } });
     P(g, 'sh', gen, 'sh', 'shaft');
-    P(g, 'exh', hr, 'gin', 'flue_gas', { label: 'Exhaust', strm: '3', props: { t: 600, flow: 346 } });
-    P(hr, 'gout', stk, 'in', 'flue_gas', { strm: '4', props: { t: 95, flow: 346 } });
+    P(g, 'exh', hr, 'gin', 'flue_gas', { label: 'Exhaust', strm: '3', props: { t: 600, flow: 343.1 } });
+    P(hr, 'gout', stk, 'in', 'flue_gas', { strm: '4', props: { t: 95, flow: 343.1 } });
     P(hr, 'hp', stt, 'in', 'steam_hp', { label: 'HP steam', strm: '5', props: { t: 540, p: 9000, flow: 45 } });
     P(stt, 'sh', gen2, 'sh', 'shaft');
     P(stt, 'exh', cnd, 'steam', 'steam_lp', { strm: '6', props: { flow: 45 } });
@@ -930,9 +937,9 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     P(cnd, 'cwout', ct, 'hot', 'cooling_water', { strm: '11', props: { flow: 1500 } });
     d.nodes.find(n => n.k === 'gt').bind = [B('p_gt_kw', 'kW', 'GT power', { nominal: 50000 })];
     d.nodes.find(n => n.k === 'st').bind = [B('p_st_kw', 'kW', 'ST power', { nominal: 20000 })];
-    N('i_tt', 480, 380, { host: { type: 'pipe', id: d.pipes[3].id }, bind: [B('exh_t_c', '°C', 'Exhaust T', { h: 620 })] });
+    N('i_tt', 420, 470, { host: { type: 'pipe', id: d.pipes[3].id }, bind: [B('exh_t_c', '°C', 'Exhaust T', { nominal: 600, h: 650 })] });
     d.sheet.w = 1800; d.sheet.h = 1000;
-    N('titleblock', 1400, 880); N('legend', 1500, 100); N('streamtable', 1180, 520);
+    N('titleblock', 1400, 880); N('legend', 1520, 100); N('streamtable', 1180, 520);
     return d;
   }
   function pv(Cr) {
@@ -1437,7 +1444,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
   function dockTime() { const l = $('tlab'), r = $('tpos'); if (!S.series) return; if (l) l.textContent = Cr.fmtTime(S.series.times[Math.min(S.idx, S.series.n - 1)]); if (r) r.value = S.idx; }
   function dock() {
     const s = S.series;
-    $('dock').innerHTML = `<button class="btn" data-act="csvFile">${t('importData')}</button><button class="btn" data-act="csvPaste">${t('pasteCsv')}</button><button class="btn" data-act="apiLoad">${t('loadApi')}</button><button class="btn" data-act="demo">${t('demoData')}</button>${s ? `<button class="btn danger" data-act="clearData">${t('clearData')}</button>` : ''}
+    $('dock').innerHTML = `<button class="btn" data-act="csvFile">${t('importData')}</button><button class="btn" data-act="csvPaste">${t('pasteCsv')}</button><button class="btn" data-act="apiLoad">${t('loadApi')}</button><button class="btn" data-act="demo">${t('demoData')}</button><button class="btn" data-act="ana">${t('anaMenu')}</button>${s ? `<button class="btn danger" data-act="clearData">${t('clearData')}</button>` : ''}
     <div class="tl">${s && s.n > 1 ? `<button class="btn icon" data-act="play" aria-label="${S.playing ? t('pause') : t('play')}">${S.playing ? '❚❚' : '▶'}</button><input type="range" id="tpos" min="0" max="${s.n - 1}" value="${S.idx}" aria-label="time"><select id="tspd" aria-label="${t('speed')}">${[1, 4, 12, 36].map(v => `<option value="${v}" ${v === S.speed ? 'selected' : ''}>${v}×</option>`).join('')}</select><span class="lab" id="tlab"></span>` : `<span class="lab">${s ? s.names.length + ' ' + t('tagsN') : t('noData')}</span>`}</div>`;
     dockTime();
   }
@@ -1567,6 +1574,51 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     modal(`<h3 style="margin-top:0">${title}</h3><p style="color:var(--ink2)">${help}</p><textarea id="mtxt" spellcheck="false"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="mcancel">${t('cancel')}</button><button class="btn on" id="mok">${t('apply')}</button></div>`);
     $('mok').onclick = () => { if (onApply($('mtxt').value)) closeModal(); };
   }
+
+  // ------------------------------------------------------------------ analysis via /analyze
+  async function analysisDialog() {
+    const units = S.doc.nodes.filter(n => { const d = symOf(n); return d && d.unit; });
+    if (!units.length) return toast(t('anaNoUnit'));
+    if (!S.series || !S.series.n) return toast(t('anaNoData'));
+    let sch; try { const r = await fetch('/schema'); sch = await r.json(); } catch (e) { return toast(t('anaServer')); }
+    const sel = S.anaNode && units.find(u => u.id === S.anaNode) ? S.anaNode : units[0].id; S.anaNode = sel; anaForm(sch);
+  }
+  function anaForm(sch) {
+    const n = Cr.byId(S.doc, S.anaNode), ut = symOf(n).unit, spec = sch[ut]; n.analysis = n.analysis || { map: {}, ref: {}, stat: {} }; const A = n.analysis;
+    if (!spec) return toast('unit ' + ut + ' not in /schema');
+    const names = S.series.names, cols = spec.required_columns || [];
+    const ALIAS = { t_exhaust_c: 'exh_t_c' }; const guess = c => { if (A.map[c] !== undefined) return A.map[c]; if (names.includes(c)) return c; if (ALIAS[c] && names.includes(ALIAS[c])) return ALIAS[c]; const b = (n.bind || []).find(x => x.tag === c); return b ? c : ''; };
+    const opt = v => `<option value="">${t('anaConst')}</option>` + names.map(x => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    const rows = cols.map(c => { const g = guess(c); const vr = (spec.variables || []).find(v => v.name === c) || {}; return `<tr><td style="font:11.5px var(--mono)">${esc(c)} <span style="color:var(--ink2)">${esc(vr.unit || '')}</span></td><td><select data-ana="map.${c}">${opt(g)}</select></td><td><input data-ana="stat.${c}" type="number" step="any" value="${esc(A.stat[c] === undefined ? '' : A.stat[c])}" style="width:90px" ${g ? 'disabled' : ''}></td></tr>`; }).join('');
+    const refs = (spec.reference || []).map(f => `<div class="fld"><label title="${esc(f.help || '')}">${esc(f.name)}${f.required ? ' *' : ''}</label><div><input data-ana="ref.${f.name}" type="number" step="any" value="${esc(A.ref[f.name] === undefined ? (f.default === null ? '' : f.default) : A.ref[f.name])}"></div></div>`).join('');
+    const un = S.doc.nodes.filter(x => symOf(x).unit);
+    modal(`<h3 style="margin-top:0">${t('anaTitle')}</h3><div class="fld"><label>${t('anaNode')}</label><div><select id="ananode">${un.map(x => `<option value="${x.id}" ${x.id === n.id ? 'selected' : ''}>${esc((x.tag || x.k) + ' · ' + symOf(x).unit)}</option>`).join('')}</select></div></div>
+      <h4>${t('anaMap')}</h4><table class="st"><tr><th>${t('anaMap')}</th><th>tag</th><th>${t('anaStatic')}</th></tr>${rows}</table><h4>${t('anaRef')}</h4>${refs}
+      <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="mcancel">${t('cancel')}</button><button class="btn on" id="anarun">${t('anaRun')}</button></div><div id="anaout"></div>`);
+    $('ananode').onchange = e => { S.anaNode = e.target.value; anaForm(sch); };
+    $('modalbox').oninput = $('modalbox').onchange = e => { const k = e.target.dataset && e.target.dataset.ana; if (!k) return; const [g, ...r] = k.split('.'), key = r.join('.'); const v = e.target.value; if (g === 'map') { A.map[key] = v; const st = $('modalbox').querySelector(`[data-ana="stat.${key}"]`); if (st) st.disabled = !!v; } else A[g][key] = v === '' ? undefined : Number(v); };
+    $('anarun').onclick = () => anaRun(sch, n, ut, spec, cols);
+  }
+  async function anaRun(sch, n, ut, spec, cols) {
+    const A = n.analysis, ser = S.series, out = $('anaout'); out.innerHTML = t('anaRunning');
+    const max = 20000, step = Math.max(1, Math.ceil(ser.n / max)), idx = []; for (let i = 0; i < ser.n; i += step) idx.push(i);
+    const ALIAS = { t_exhaust_c: 'exh_t_c' }; const mp = c => A.map[c] !== undefined ? A.map[c] : (ser.cols[c] ? c : (ser.cols[ALIAS[c]] ? ALIAS[c] : '')); const mapped = cols.filter(c => mp(c) && ser.cols[mp(c)]), stat = {};
+    for (const c of cols) if (!(mp(c) && ser.cols[mp(c)]) && A.stat[c] !== undefined && A.stat[c] !== '') stat[c] = Number(A.stat[c]);
+    const ref = {}; for (const [k, v] of Object.entries(A.ref || {})) if (v !== undefined && isFinite(v)) ref[k] = Number(v);
+    const body = { unit_type: ut, reference: ref, static: stat, data: { columns: ['timestamp'].concat(mapped), rows: idx.map(i => [new Date(ser.times[i]).toISOString()].concat(mapped.map(c => { const v = ser.cols[mp(c)][i]; return isFinite(v) ? v : null; }))) } };
+    let r; try { r = await (await fetch('/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); } catch (e) { out.innerHTML = esc(t('anaServer')); return; }
+    if (!r.ok) { out.innerHTML = `<p style="color:var(--crit)">${t('anaFail')}: ${esc(r.error || '')}</p>`; return; }
+    const flat = Cr.seriesFromApi(r); const warn = (r.report && r.report.warnings) || [];
+    n.analysis.last = { at: new Date().toISOString(), n: idx.length };
+    out.innerHTML = `<p>${idx.length} ${t('anaRows')}</p>` + (warn.length ? `<h4>${t('anaWarn')}</h4><ul>${warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '') +
+      `<h4>${t('anaResult')}</h4>` + (flat.names.length ? `<table class="st">${flat.names.slice(0, 60).map(k => `<tr><td style="font:11.5px var(--mono)">${esc(k)}</td><td>${fmt(flat.cols[k][0])}</td></tr>`).join('')}</table><div class="row" style="margin-top:8px"><button class="btn on" id="anaapply">${t('anaApply')}</button></div>` : '—');
+    const ap = $('anaapply'); if (ap) ap.onclick = () => {
+      const s2 = { names: ser.names.filter(x => !x.startsWith('api.')), times: ser.times, cols: {}, n: ser.n, skipped: ser.skipped };
+      for (const k of s2.names) s2.cols[k] = ser.cols[k];
+      for (const k of flat.names) { s2.names.push(k); s2.cols[k] = new Float64Array(ser.n).fill(flat.cols[k][0]); }
+      commit(); setSeries(s2, true); toast(`${flat.names.length} ${t('anaBound')}`); closeModal();
+    };
+  }
   function loadTemplate(id) {
     const tp = (window.Templates ? Templates.LIST : []).find(x => x.id === id); if (!tp) return;
     const doc = tp.build(Cr, Sy); doc.name = LANG === 'fa' ? (I18n.fa[tp.name] || tp.name) : (I18n.en[tp.name] || tp.name); setDoc(doc); setSeries(null);
@@ -1588,7 +1640,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
       case 'lang': LANG = LANG === 'fa' ? 'en' : 'fa'; LS.set('ppee.studio.lang', LANG); chrome(); draw(true); panel(); break;
       case 'togL': $('left').classList.toggle('show'); break; case 'togR': $('right').classList.toggle('show'); break;
       case 'csvFile': $('csvin').click(); break; case 'csvPaste': textModal(t('pasteCsv'), t('csvHelp'), importCsv); break; case 'apiLoad': textModal(t('loadApi'), 'POST /analyze → JSON', loadApiJson); break;
-      case 'demo': setSeries(Cr.demoSeries(S.doc, 288, 300000)); break; case 'clearData': setSeries(null); break;
+      case 'ana': analysisDialog(); break; case 'demo': setSeries(Cr.demoSeries(S.doc, 288, 300000)); break; case 'clearData': setSeries(null); break;
       case 'play': S.playing ? (stopPlay(), dock()) : startPlay(); break;
       case 'mcancel': closeModal(); break; case 'goModel': setTab('model'); panel(); break;
       case 'addBind': { const e = getRoot(S.selP ? 'p' : 'n'); if (e) { e.bind = e.bind || []; e.bind.push({ tag: '', label: '', unit: '', show: true }); commit(); panel(); } break; }

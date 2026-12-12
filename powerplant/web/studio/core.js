@@ -338,6 +338,8 @@
     const put = (k, v) => { if (typeof v === 'number' && isFinite(v) && !cols[k]) { cols[k] = Float64Array.of(v); names.push(k); } };
     for (const sec of ['summary', 'gap', 'uncertainty']) if (resp && resp[sec]) for (const [k, v] of Object.entries(resp[sec])) put('api.' + (sec === 'summary' ? '' : sec + '.') + k, v);
     if (resp && Array.isArray(resp.table)) resp.table.forEach(r => { const key = r.species || r.code || r.period || ''; for (const [k, v] of Object.entries(r)) put('api.' + (key ? key + '.' : '') + k, v); });
+    const walk = (o, pre, depth) => { if (!o || typeof o !== 'object' || depth > 3) return; for (const [k, v] of Object.entries(o)) { if (typeof v === 'number') put(pre + k, v); else if (v && typeof v === 'object' && !Array.isArray(v)) walk(v, pre + k + '.', depth + 1); } };
+    if (resp) for (const [k, v] of Object.entries(resp)) if (!['summary', 'gap', 'uncertainty', 'table', 'report'].includes(k)) walk({ [k]: v }, 'api.', 0);
     if (resp && typeof resp.co2_intensity_kg_mwh === 'number') put('api.co2_intensity_kg_mwh', resp.co2_intensity_kg_mwh);
     return { names, times: [Date.now()], cols, n: 1, skipped: 0 };
   }

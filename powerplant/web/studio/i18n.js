@@ -21,6 +21,8 @@
     tplGt: 'Gas turbine (simple cycle)', tplCc: 'Combined cycle 1×1', tplSt: 'Steam power plant', tplPv: 'Solar PV plant', tplWater: 'Water & effluent', tplEmpty: 'Empty sheet', tplDg: 'Diesel generator plant',
     legend: 'Line legend', selected: 'selected', zoom: 'Zoom', issues: 'issues', fitSheet: 'Fit sheet', exportJson: 'Export JSON', hostTip: 'Drop instruments on a line or equipment to attach them.',
     err: 'Error', warn: 'Warning', info: 'Info', go: 'Go to', unknownTag: 'Tag not in data', mass: 'Mass balance',
+    anaMenu: 'Run efficiency analysis…', anaTitle: 'Run analysis (/analyze)', anaNode: 'Unit', anaNoUnit: 'No analysable unit on the drawing (GT, ST, HRSG, DG, GE, SE, PV).', anaNoData: 'Load or generate time-series data first (bottom bar).',
+    anaMap: 'Column ← tag', anaConst: 'constant', anaRef: 'Reference (design) data', anaRun: 'Run', anaRunning: 'Running…', anaWarn: 'Warnings', anaResult: 'Results', anaApply: 'Bind results as api.* tags', anaServer: 'Cannot reach the analysis service; open this page from python -m powerplant.api --serve.', anaFail: 'Analysis failed', anaRows: 'rows sent', anaBound: 'tags added', anaStatic: 'Constants',
   };
   const fa = {
     app: 'PFD Studio', file: 'فایل', edit: 'ویرایش', view: 'نما', newFrom: 'جدید از قالب', open: 'باز کردن…', save: 'ذخیرهٔ فایل', exportSvg: 'خروجی SVG', exportPng: 'خروجی PNG', print: 'چاپ / PDF',
@@ -42,6 +44,8 @@
     tplGt: 'توربین گاز (سیکل ساده)', tplCc: 'سیکل ترکیبی ۱×۱', tplSt: 'نیروگاه بخار', tplPv: 'نیروگاه خورشیدی', tplWater: 'آب و پساب', tplEmpty: 'صفحهٔ خالی', tplDg: 'نیروگاه دیزل ژنراتور',
     legend: 'راهنمای خطوط', selected: 'انتخاب‌شده', zoom: 'بزرگ‌نمایی', issues: 'مورد', fitSheet: 'کل صفحه', exportJson: 'خروجی JSON', hostTip: 'ابزار دقیق را روی خط یا تجهیز رها کنید تا متصل شود.',
     err: 'خطا', warn: 'هشدار', info: 'اطلاع', go: 'برو به', unknownTag: 'تگ در داده نیست', mass: 'موازنهٔ جرم',
+    anaMenu: 'اجرای تحلیل بازده…', anaTitle: 'اجرای تحلیل (/analyze)', anaNode: 'واحد', anaNoUnit: 'واحد قابل تحلیل در نقشه نیست (GT، ST، HRSG، DG، GE، SE، PV).', anaNoData: 'ابتدا داده سری زمانی را بارگذاری یا تولید کنید (نوار پایین).',
+    anaMap: 'ستون ← تگ', anaConst: 'مقدار ثابت', anaRef: 'داده مرجع (طراحی)', anaRun: 'اجرا', anaRunning: 'در حال اجرا…', anaWarn: 'هشدارها', anaResult: 'نتایج', anaApply: 'اتصال نتایج به‌صورت تگ api.*', anaServer: 'سرویس تحلیل در دسترس نیست؛ صفحه را از python -m powerplant.api --serve باز کنید.', anaFail: 'تحلیل ناموفق بود', anaRows: 'ردیف ارسال شد', anaBound: 'تگ افزوده شد', anaStatic: 'مقادیر ثابت',
   };
   return { en, fa };
 });
