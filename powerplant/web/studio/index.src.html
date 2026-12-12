@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PFD Studio</title>
+<style>
+/*@CSS*/
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="top" id="top"></div>
+  <div class="main" id="main">
+    <aside class="side" id="left"></aside>
+    <section class="stage">
+      <div class="canvas" id="canvas">
+        <svg id="cv" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="PFD"></svg>
+        <div class="zoomctl" id="zoomctl"></div>
+        <div class="mini" id="mini"></div>
+        <div class="hint" id="hint" style="display:none"></div>
+      </div>
+      <div class="dock" id="dock"></div>
+    </section>
+    <aside class="side right" id="right"></aside>
+  </div>
+  <div class="dock" id="status" style="padding:3px 10px;font:11.5px var(--mono);color:var(--ink2);gap:14px"></div>
+</div>
+<div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="filein" accept=".json,application/json" hidden>
+<input type="file" id="csvin" accept=".csv,.txt,text/csv" hidden>
+<script>
+/*@JS*/
+</script>
+</body>
+</html>

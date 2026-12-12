@@ -316,9 +316,9 @@ def serve(port: int = 8080, host: str = "127.0.0.1"):
             self.wfile.write(b)
 
         def do_GET(self):  # noqa: N802
-            if self.path in ("/", "/index.html", "/pfd"):
+            if self.path in ("/", "/index.html", "/pfd", "/studio"):
                 from pathlib import Path
-                b = (Path(__file__).parent / "web" / ("pfd.html" if self.path == "/pfd" else "index.html")).read_bytes()
+                b = (Path(__file__).parent / "web" / {"/pfd": "pfd.html", "/studio": "studio.html"}.get(self.path, "index.html")).read_bytes()
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(b)))
