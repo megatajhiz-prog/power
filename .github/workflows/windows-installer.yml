@@ -1,0 +1,41 @@
+name: windows-installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    paths: ["packaging/**", ".github/workflows/windows-installer.yml"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: pip install numpy pandas scipy pyinstaller
+      - name: Build executable
+        run: >
+          pyinstaller --noconfirm --onedir --console --name PowerPlantEE
+          --paths . --add-data "powerplant/web;powerplant/web"
+          --hidden-import powerplant.api packaging/launcher.py
+      - name: Smoke test the executable
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\PowerPlantEE\PowerPlantEE.exe -PassThru -WindowStyle Hidden
+          Start-Sleep -Seconds 12
+          $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8080/studio
+          if ($r.StatusCode -ne 200 -or $r.Content -notmatch "PFD Studio") { throw "studio page not served" }
+          Stop-Process -Id $p.Id -Force
+      - name: Build installer (Inno Setup)
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" packaging\installer.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerPlantEE-Setup
+          path: dist-installer/PowerPlantEE-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PowerPlantEE-portable
+          path: dist/PowerPlantEE
