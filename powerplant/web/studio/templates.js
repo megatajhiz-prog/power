@@ -43,6 +43,7 @@
     const filt = N('inlet_filter', 80, 300), g = N('gt', 280, 320), gen = N('generator', 500, 343), stk = N('stack', 1000, 400);
     const hr = N('hrsg', 560, 400), stt = N('st', 780, 160), gen2 = N('generator', 940, 183), cnd = N('condenser', 780, 300), pm = N('pump_cent', 700, 620), ct = N('cooling_tower', 960, 560), cwp = N('pump_cent', 740, 760);
     const gas = N('gas_grid', 60, 120), bus = N('busbar', 1060, 100), tr = N('transformer', 1190, 180), gr = N('grid', 1180, 330);
+    N('cc_block', 60, 560);
     P(gen, 'out', bus, 't1', 'electric'); P(gen2, 'out', bus, 't3', 'electric'); P(bus, 'b1', tr, 'hv', 'electric'); P(tr, 'lv', gr, 'in', 'electric');
     P(filt, 'out', g, 'air', 'air', { strm: '1', props: { t: 15, flow: 340 } });
     P(gas, 'out', g, 'fuel', 'fuel_gas', { strm: '2', props: { flow: 3.1 } });

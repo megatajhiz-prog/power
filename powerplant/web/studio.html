@@ -603,7 +603,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
   D('boiler', 'hx', 'بویلر', 'Boiler', 140, 160,
     `${R(10, 30, 120, 120, 4)}${E(70, 20, 30, 14)}${L(36, 40, 36, 120)}${L(60, 40, 60, 120)}${L(84, 40, 84, 120)}${L(108, 40, 108, 120)}${R(56, 134, 28, 16, 2)}${P('M64 144q4-8 6-2t6-4', 'n a')}${L(70, 0, 70, 6)}${L(0, 110, 10, 110)}${L(0, 85, 10, 85)}${L(130, 60, 140, 60)}${L(130, 125, 140, 125)}${L(70, 150, 70, 160)}${T(70, 80, 'B', 16)}`,
     [pt('steam', 70, 0, 'N', STEAM, { req: 1 }), pt('fuel', 0, 110, 'W', [FG, OL], { req: 1 }), pt('air', 0, 85, 'W', [A], { req: 1 }), pt('flue', 140, 60, 'E', [FL], { req: 1 }), pt('fw', 140, 125, 'E', [FW], { req: 1 }), pt('bd', 70, 160, 'S', [WW, FW])],
-    { fam: 'boiler', tag: 'B', bal: 'all', unit: 'ST' });
+    { fam: 'boiler', tag: 'B', bal: 'all' });
   D('hrsg', 'hx', 'بویلر بازیاب (HRSG)', 'HRSG', 320, 160,
     `${R(10, 50, 300, 100, 3)}${E(90, 28, 52, 14)}${E(200, 28, 38, 12)}${[40, 70, 100, 150, 190, 230, 270].map((x, i) => P(`M${x} 64q8 8 0 16t0 16t0 16`, 'n a')).join('')}${L(70, 42, 70, 70, 'd')}${L(0, 100, 10, 100)}${L(310, 100, 320, 100)}${L(90, 0, 90, 14)}${L(200, 0, 200, 16)}${L(270, 150, 270, 160)}${L(215, 150, 215, 160)}${L(140, 150, 140, 160)}${T(160, 124, 'HRSG', 13)}`,
     [pt('gin', 0, 100, 'W', [FL], { req: 1, label: 'gas in' }), pt('gout', 320, 100, 'E', [FL], { req: 1, label: 'gas out' }), pt('hp', 90, 0, 'N', [SH, SM], { req: 1, label: 'HP steam' }), pt('lp', 200, 0, 'N', [SL, SM], { label: 'LP steam' }),
@@ -634,7 +634,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
   D('cooling_tower', 'hx', 'برج خنک‌کن', 'Cooling tower', 160, 150,
     `${G([[24, 36], [136, 36], [150, 124], [10, 124]])}${R(6, 124, 148, 18, 2)}${P('M34 60q10 8 20 0t20 0t20 0t20 0M32 80q10 8 20 0t20 0t20 0t20 0M30 100q10 8 20 0t20 0t20 0t20 0', 'n a')}${R(46, 24, 68, 12, 2)}${G([[60, 22], [100, 22], [80, 6]])}${P('M60 4q4-6 8 0M92 4q4-6 8 0', 'n d')}${L(0, 60, 24, 60)}${L(40, 142, 40, 150)}${L(120, 142, 120, 150)}${L(154, 132, 160, 132)}`,
     [pt('hot', 0, 60, 'W', [CW], { req: 1, label: 'hot water' }), pt('cold', 40, 150, 'S', [CW], { req: 1, label: 'cold water' }), pt('bd', 120, 150, 'S', [WW, CW], { label: 'blowdown' }), pt('mu', 160, 132, 'E', [RW, DM, WAT], { label: 'make-up' })],
-    { fam: 'ct', tag: 'CT', bal: 'medium', unit: 'ST' });
+    { fam: 'ct', tag: 'CT', bal: 'medium' });
   D('deaerator', 'hx', 'دی‌ایریتور', 'Deaerator', 150, 84, `${R(8, 28, 134, 40, 20)}${R(40, 8, 40, 24, 8)}${P('M44 18h32M44 24h32', 'n d')}${L(0, 48, 8, 48)}${L(100, 0, 100, 8)}${L(60, 0, 60, 8)}${L(75, 68, 75, 84)}${L(120, 8, 120, 28)}`,
     [pt('in', 0, 48, 'W', [CD, DM, FW], { req: 1, label: 'condensate' }), pt('steam', 100, 0, 'N', STEAM, { req: 1, label: 'heating steam' }), pt('vent', 60, 0, 'N', [A, ANY], { label: 'vent' }), pt('out', 75, 84, 'S', [FW], { req: 1, label: 'feedwater' })], { fam: 'vessel', tag: 'DA', bal: 'all' });
   const fwh = (k, fa, en) => D(k, 'hx', fa, en, 110, 46, `${R(10, 10, 90, 26, 13)}${P('M22 18h66a8 8 0 0 1 0 14H22', 'n')}${L(0, 25, 10, 25)}${L(100, 25, 110, 25)}${L(30, 0, 30, 10)}${L(80, 36, 80, 46)}`,
@@ -659,7 +659,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     [pt('in', 0, 55, 'W', [FL], { req: 1 }), pt('out', 80, 55, 'E', [FL], { req: 1 }), pt('nh3', 40, 0, 'N', [CH], { req: 1, label: 'NH₃ / urea' })], { fam: 'comb', tag: 'SCR', bal: 'medium' });
   D('co_cat', 'cb', 'کاتالیست CO', 'CO catalyst', 60, 100, `${R(10, 10, 40, 80, 3)}${[34, 50, 66].map(y => L(14, y, 46, y, 'd')).join('')}${L(0, 50, 10, 50)}${L(50, 50, 60, 50)}${T(30, 22, 'CO', 9)}`, [pt('in', 0, 50, 'W', [FL], { req: 1 }), pt('out', 60, 50, 'E', [FL], { req: 1 })], { fam: 'comb', tag: 'COC', bal: 'all' });
   D('stack', 'cb', 'دودکش', 'Stack', 50, 170, `${G([[14, 24], [36, 24], [40, 150], [10, 150]])}${R(12, 150, 26, 10, 0)}${P('M16 14q-4-8 4-12t8 4q8-6 10 4', 'n d')}${L(0, 140, 12, 140)}`,
-    [pt('in', 0, 140, 'W', [FL], { req: 1 })], { fam: 'stack', tag: 'STK', unit: 'GT' });
+    [pt('in', 0, 140, 'W', [FL], { req: 1 })], { fam: 'stack', tag: 'STK' });
   D('diverter', 'cb', 'دمپر انحراف / بای‌پس', 'Diverter damper', 70, 70, `${R(8, 14, 54, 42, 2)}${L(18, 50, 52, 20, 'th')}${L(0, 35, 8, 35)}${L(62, 35, 70, 35)}${L(35, 0, 35, 14)}`,
     [pt('in', 0, 35, 'W', [FL, A], { req: 1 }), pt('out', 70, 35, 'E', [FL, A], { req: 1 }), pt('byp', 35, 0, 'N', [FL, A], { label: 'bypass' })], { tag: 'DD', bal: 'all' });
   D('flare', 'cb', 'فلر', 'Flare', 40, 130, `${L(20, 40, 20, 124, 'th')}${P('M20 38q-12-12 0-26q12 14 0 26z', 'a')}${R(10, 120, 20, 8)}${L(0, 110, 20, 110)}`, [pt('in', 0, 110, 'W', [FG, FL, ANY], { req: 1 })], { tag: 'FLR' });
@@ -807,6 +807,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
 
   // =============================================================== boundaries & connectors
   D('junction', 'bd', 'اتصال سه‌راهی (نقطه)', 'Junction (tee)', 10, 10, `${C(5, 5, 3.2, 'k')}`, [pt('n', 5, 0, 'N'), pt('e', 10, 5, 'E'), pt('s', 5, 10, 'S'), pt('w', 0, 5, 'W')], { tag: '', bal: 'all', free: 1, tiny: 1 });
+  D('cc_block', 'bd', 'بلوک سیکل ترکیبی (تحلیل)', 'Combined-cycle block (analysis)', 150, 44, `${R(2, 2, 146, 40, 6)}${T(75, 24, 'CC', 14)}`, [], { tag: 'CC', bal: '', free: 1, unit: 'CC' });
   D('src', 'bd', 'مبدأ جریان', 'Flow source', 60, 26, `${P('M4 4H40L56 13L40 22H4Z')}${T(22, 13, 'IN', 9)}`, [pt('out', 56, 13, 'E', [ANY], { req: 1 })], { tag: 'SRC', bal: '' });
   D('snk', 'bd', 'مقصد جریان', 'Flow sink', 60, 26, `${P('M4 13L20 4H56V22H20Z')}${T(36, 13, 'OUT', 9)}`, [pt('in', 4, 13, 'W', [ANY], { req: 1 })], { tag: 'SNK', bal: '' });
   D('offpage', 'bd', 'اتصال بین‌صفحه', 'Off-page connector', 56, 30, `${G([[4, 4], [38, 4], [52, 15], [38, 26], [4, 26]])}${T(24, 15, 'A-1', 10)}`, [pt('l', 4, 15, 'W', [ANY]), pt('r', 52, 15, 'E', [ANY])], { tag: '', bal: '', free: 1 });
@@ -847,7 +848,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     tplGt: 'Gas turbine (simple cycle)', tplCc: 'Combined cycle 1×1', tplSt: 'Steam power plant', tplPv: 'Solar PV plant', tplWater: 'Water & effluent', tplEmpty: 'Empty sheet', tplDg: 'Diesel generator plant',
     legend: 'Line legend', selected: 'selected', zoom: 'Zoom', issues: 'issues', fitSheet: 'Fit sheet', exportJson: 'Export JSON', hostTip: 'Drop instruments on a line or equipment to attach them.',
     err: 'Error', warn: 'Warning', info: 'Info', go: 'Go to', unknownTag: 'Tag not in data', mass: 'Mass balance',
-    anaHint: 'Enter each input here: a constant, or a time series (≈). Nothing else is needed — the analysis reads this unit only.', anaTable: 'Import data table for this unit (CSV)', anaTableHelp: 'First column = time; other columns named like the inputs below (extra columns are ignored).', anaSeries: 'Time series', anaSerHelp: 'Two columns: time, value (with a header row). Or choose a file.', anaMissing: 'Still missing', anaIgnored: 'ignored', anaSeriesOnly: 'These inputs must be time series (a constant is not accepted)',
+    anaHint: 'Enter each input here: a constant, or a time series (≈). Nothing else is needed — the analysis reads this unit only.', anaTable: 'Import data table for this unit (CSV)', anaTableHelp: 'First column = time; other columns named like the inputs below (extra columns are ignored).', anaSeries: 'Time series', anaSerHelp: 'Two columns: time, value (with a header row). Or choose a file.', anaMissing: 'Still missing', anaIgnored: 'ignored', anaOptional: 'Optional inputs', anaSeriesOnly: 'These inputs must be time series (a constant is not accepted)',
     anaMenu: 'Run efficiency analysis…', anaTitle: 'Run analysis (/analyze)', anaNode: 'Unit', anaNoUnit: 'No analysable unit on the drawing (GT, ST, HRSG, DG, GE, SE, PV).', anaNoData: 'Load or generate time-series data first (bottom bar).',
     anaMap: 'Column ← tag', anaConst: 'constant', anaRef: 'Reference (design) data', anaRun: 'Run', anaRunning: 'Running…', anaWarn: 'Warnings', anaResult: 'Results', anaApply: 'Bind results as api.* tags', anaServer: 'Cannot reach the analysis service; open this page from python -m powerplant.api --serve.', anaFail: 'Analysis failed', anaRows: 'rows sent', anaBound: 'tags added', anaStatic: 'Constants',
   };
@@ -871,7 +872,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     tplGt: 'توربین گاز (سیکل ساده)', tplCc: 'سیکل ترکیبی ۱×۱', tplSt: 'نیروگاه بخار', tplPv: 'نیروگاه خورشیدی', tplWater: 'آب و پساب', tplEmpty: 'صفحهٔ خالی', tplDg: 'نیروگاه دیزل ژنراتور',
     legend: 'راهنمای خطوط', selected: 'انتخاب‌شده', zoom: 'بزرگ‌نمایی', issues: 'مورد', fitSheet: 'کل صفحه', exportJson: 'خروجی JSON', hostTip: 'ابزار دقیق را روی خط یا تجهیز رها کنید تا متصل شود.',
     err: 'خطا', warn: 'هشدار', info: 'اطلاع', go: 'برو به', unknownTag: 'تگ در داده نیست', mass: 'موازنهٔ جرم',
-    anaHint: 'هر ورودی را همین‌جا وارد کنید: مقدار ثابت، یا سری زمانی (≈). چیز دیگری لازم نیست؛ تحلیل فقط همین واحد را می‌خواند.', anaTable: 'ورود جدول داده برای این واحد (CSV)', anaTableHelp: 'ستون اول = زمان؛ بقیهٔ ستون‌ها هم‌نام ورودی‌های زیر (ستون‌های اضافه نادیده گرفته می‌شود).', anaSeries: 'سری زمانی', anaSerHelp: 'دو ستون: زمان، مقدار (با سطر عنوان). یا یک فایل انتخاب کنید.', anaMissing: 'هنوز ناقص', anaIgnored: 'نادیده گرفته شد', anaSeriesOnly: 'این ورودی‌ها باید سری زمانی باشند (مقدار ثابت پذیرفته نمی‌شود)',
+    anaHint: 'هر ورودی را همین‌جا وارد کنید: مقدار ثابت، یا سری زمانی (≈). چیز دیگری لازم نیست؛ تحلیل فقط همین واحد را می‌خواند.', anaTable: 'ورود جدول داده برای این واحد (CSV)', anaTableHelp: 'ستون اول = زمان؛ بقیهٔ ستون‌ها هم‌نام ورودی‌های زیر (ستون‌های اضافه نادیده گرفته می‌شود).', anaSeries: 'سری زمانی', anaSerHelp: 'دو ستون: زمان، مقدار (با سطر عنوان). یا یک فایل انتخاب کنید.', anaMissing: 'هنوز ناقص', anaIgnored: 'نادیده گرفته شد', anaOptional: 'ورودی‌های اختیاری', anaSeriesOnly: 'این ورودی‌ها باید سری زمانی باشند (مقدار ثابت پذیرفته نمی‌شود)',
     anaMenu: 'اجرای تحلیل بازده…', anaTitle: 'اجرای تحلیل (/analyze)', anaNode: 'واحد', anaNoUnit: 'واحد قابل تحلیل در نقشه نیست (GT، ST، HRSG، DG، GE، SE، PV).', anaNoData: 'ابتدا داده سری زمانی را بارگذاری یا تولید کنید (نوار پایین).',
     anaMap: 'ستون ← تگ', anaConst: 'مقدار ثابت', anaRef: 'داده مرجع (طراحی)', anaRun: 'اجرا', anaRunning: 'در حال اجرا…', anaWarn: 'هشدارها', anaResult: 'نتایج', anaApply: 'اتصال نتایج به‌صورت تگ api.*', anaServer: 'سرویس تحلیل در دسترس نیست؛ صفحه را از python -m powerplant.api --serve باز کنید.', anaFail: 'تحلیل ناموفق بود', anaRows: 'ردیف ارسال شد', anaBound: 'تگ افزوده شد', anaStatic: 'مقادیر ثابت',
   };
@@ -923,6 +924,7 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     const filt = N('inlet_filter', 80, 300), g = N('gt', 280, 320), gen = N('generator', 500, 343), stk = N('stack', 1000, 400);
     const hr = N('hrsg', 560, 400), stt = N('st', 780, 160), gen2 = N('generator', 940, 183), cnd = N('condenser', 780, 300), pm = N('pump_cent', 700, 620), ct = N('cooling_tower', 960, 560), cwp = N('pump_cent', 740, 760);
     const gas = N('gas_grid', 60, 120), bus = N('busbar', 1060, 100), tr = N('transformer', 1190, 180), gr = N('grid', 1180, 330);
+    N('cc_block', 60, 560);
     P(gen, 'out', bus, 't1', 'electric'); P(gen2, 'out', bus, 't3', 'electric'); P(bus, 'b1', tr, 'hv', 'electric'); P(tr, 'lv', gr, 'in', 'electric');
     P(filt, 'out', g, 'air', 'air', { strm: '1', props: { t: 15, flow: 340 } });
     P(gas, 'out', g, 'fuel', 'fuel_gas', { strm: '2', props: { flow: 3.1 } });
@@ -1595,13 +1597,18 @@ table.st{width:100%;border-collapse:collapse;font:11px var(--mono)}.st th,.st td
     h += `<p style="color:var(--ink2);font-size:11.5px">${t('anaHint')}</p>`;
     h += `<div class="row"><button class="btn" data-act="anaTable">⇪ ${t('anaTable')}</button></div>`;
     const vars = (spec.variables || []).slice().sort((x, y) => (y.required ? 1 : 0) - (x.required ? 1 : 0));
-    for (const v of vars) {
+    const row = v => {
+      let h = '';
       const se = A.ser[v.name], st = se ? Cr.seriesStats({ cols: { x: Float64Array.from(se.v) } }, 'x') : null;
       const isNeed = need.includes(v.name);
       h += `<div class="fld"><label title="${esc(v.desc || '')}">${esc(v.name)}${isNeed ? ' *' : ''}<br><small style="color:var(--ink2)">${esc(v.desc || '')} ${v.unit ? '[' + esc(v.unit) + ']' : ''}</small></label><div>` +
         (se ? `<span class="chip ok">${se.v.length} ${t('rows')} · ${fmt(st.min)}…${fmt(st.max)}</span> <button class="btn icon danger" data-act="anaClr" data-c="${v.name}" aria-label="${t('del')}">✕</button>`
           : `<input data-ana="stat.${v.name}" type="number" step="any" placeholder="${t('anaConst')}" value="${esc(A.stat[v.name] === undefined ? '' : A.stat[v.name])}"> <button class="btn icon" data-act="anaSer" data-c="${v.name}" title="${t('anaSeries')}" aria-label="${t('anaSeries')}">≈</button>`) + `</div></div>`;
-    }
+          return h;
+    };
+    h += vars.filter(v => need.includes(v.name)).map(row).join('');
+    const opt = vars.filter(v => !need.includes(v.name));
+    if (opt.length) h += `<details><summary style="cursor:pointer;margin:6px 0">${t('anaOptional')} (${opt.length})</summary>${opt.map(row).join('')}</details>`;
     h += `<h4>${t('anaRef')}</h4>` + (spec.reference || []).map(f => `<div class="fld"><label title="${esc(f.help || '')}">${esc(f.name)}${f.required ? ' *' : ''}<br><small style="color:var(--ink2)">${esc(f.help || '')}</small></label><div><input data-ana="ref.${f.name}" type="number" step="any" value="${esc(A.ref[f.name] === undefined ? (f.default === null || f.default === undefined ? '' : f.default) : A.ref[f.name])}"></div></div>`).join('');
     h += `<div id="anamiss">${anaMissHtml(n, spec)}</div>`;
     h += `<div class="row" style="margin-top:8px"><button class="btn on" data-act="anaRun">▶ ${t('anaRun')}</button></div>`;

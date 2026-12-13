@@ -614,13 +614,18 @@
     h += `<p style="color:var(--ink2);font-size:11.5px">${t('anaHint')}</p>`;
     h += `<div class="row"><button class="btn" data-act="anaTable">⇪ ${t('anaTable')}</button></div>`;
     const vars = (spec.variables || []).slice().sort((x, y) => (y.required ? 1 : 0) - (x.required ? 1 : 0));
-    for (const v of vars) {
+    const row = v => {
+      let h = '';
       const se = A.ser[v.name], st = se ? Cr.seriesStats({ cols: { x: Float64Array.from(se.v) } }, 'x') : null;
       const isNeed = need.includes(v.name);
       h += `<div class="fld"><label title="${esc(v.desc || '')}">${esc(v.name)}${isNeed ? ' *' : ''}<br><small style="color:var(--ink2)">${esc(v.desc || '')} ${v.unit ? '[' + esc(v.unit) + ']' : ''}</small></label><div>` +
         (se ? `<span class="chip ok">${se.v.length} ${t('rows')} · ${fmt(st.min)}…${fmt(st.max)}</span> <button class="btn icon danger" data-act="anaClr" data-c="${v.name}" aria-label="${t('del')}">✕</button>`
           : `<input data-ana="stat.${v.name}" type="number" step="any" placeholder="${t('anaConst')}" value="${esc(A.stat[v.name] === undefined ? '' : A.stat[v.name])}"> <button class="btn icon" data-act="anaSer" data-c="${v.name}" title="${t('anaSeries')}" aria-label="${t('anaSeries')}">≈</button>`) + `</div></div>`;
-    }
+          return h;
+    };
+    h += vars.filter(v => need.includes(v.name)).map(row).join('');
+    const opt = vars.filter(v => !need.includes(v.name));
+    if (opt.length) h += `<details><summary style="cursor:pointer;margin:6px 0">${t('anaOptional')} (${opt.length})</summary>${opt.map(row).join('')}</details>`;
     h += `<h4>${t('anaRef')}</h4>` + (spec.reference || []).map(f => `<div class="fld"><label title="${esc(f.help || '')}">${esc(f.name)}${f.required ? ' *' : ''}<br><small style="color:var(--ink2)">${esc(f.help || '')}</small></label><div><input data-ana="ref.${f.name}" type="number" step="any" value="${esc(A.ref[f.name] === undefined ? (f.default === null || f.default === undefined ? '' : f.default) : A.ref[f.name])}"></div></div>`).join('');
     h += `<div id="anamiss">${anaMissHtml(n, spec)}</div>`;
     h += `<div class="row" style="margin-top:8px"><button class="btn on" data-act="anaRun">▶ ${t('anaRun')}</button></div>`;
