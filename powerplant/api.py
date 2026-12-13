@@ -10,7 +10,7 @@ Request:
    "static": {"fuel_lhv_kj_kg": 47500},                       # optional constant columns
    "reference": {"rated_power_iso_kw": 120000, "design_hr_iso_kj_kwh": 10000, ...},   # module reference, user data
    "prices": {"fuel_per_gj": 2.0, ...},                       # optional
-   "options": {"window": 30, "cv_max": 0.01, "min_load": 10000, "max_gap": 5, "flatline_n": 60, "steady": null},
+   "options": {"min_samples": 30 (periods only), "window": 30, "cv_max": 0.01, "min_load": 10000, "max_gap": 5, "flatline_n": 60, "steady": null},
    "analysis": {"hours_per_year": 8000},                      # extra module arguments (HR only: hours_per_year, electricity_per_kwh)
    "periods": null | "day" | "month" | "year"}                # trend table instead of a single result
 unit_type: GT, ST, CC, HR (HRSG), DG, GE, SE, PV. `reference` may be empty for HR and PV (module defaults).
@@ -66,7 +66,7 @@ ANALYZERS = {
 }
 for _k, _e in ANALYZERS.items():
     _e.power_col = pipeline.DEFAULT_POWER_COL.get(_k)
-_OPTION_KEYS = {"window", "cv_max", "min_load", "max_gap", "flatline_n", "steady", "power_col"}
+_OPTION_KEYS = {"window", "cv_max", "min_load", "max_gap", "flatline_n", "steady", "power_col", "min_samples"}
 _NOT_SETTABLE = {"curves", "gas"}     # module-internal curve objects: the module default is used
 
 REFERENCE_HELP = {
@@ -278,6 +278,15 @@ def handle(payload: Dict[str, Any]) -> Dict[str, Any]:
         bad = set(opts) - _OPTION_KEYS
         if bad:
             raise ApiError(f"unknown option(s): {sorted(bad)}")
+        min_samples = opts.pop("min_samples", None)
+        opts = dict(opts)
+        if min_samples is not None:
+            try:
+                min_samples = int(min_samples)
+            except (TypeError, ValueError):
+                raise ApiError("options.min_samples must be an integer")
+            if min_samples < 1:
+                raise ApiError("options.min_samples must be >= 1")
         extra = payload.get("analysis") or {}
         bad = set(extra) - set(e.extra_kwargs)
         if bad:
@@ -286,7 +295,7 @@ def handle(payload: Dict[str, Any]) -> Dict[str, Any]:
         df = _frame(payload.get("data"), payload.get("static"))
         period = payload.get("periods")
         if period:
-            table = pipeline.run_periods(df, ut, e.analyze, ref, prices, level=period, **opts, **extra)
+            table = pipeline.run_periods(df, ut, e.analyze, ref, prices, level=period, **({"min_samples": min_samples} if min_samples else {}), **opts, **extra)
             out = {"ok": True, "mode": "periods", "unit_type": ut, "level": period,
                    "table": [{"period": ts.isoformat(), **row} for ts, row in table.to_dict("index").items()]}
             return _clean(out)

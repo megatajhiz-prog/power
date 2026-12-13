@@ -599,7 +599,7 @@
 
   // ------------------------------------------------------------------ analysis via /analyze
   async function loadSchema() { if (S.schema !== undefined) return S.schema; try { S.schema = await (await fetch('/schema')).json(); } catch (e) { S.schema = null; } return S.schema; }
-  const anaOf = n => (n.analysis = n.analysis || { ref: {}, stat: {}, ser: {} });
+  const anaOf = n => (n.analysis = n.analysis || { ref: {}, stat: {}, ser: {}, opt: {} });
   function anaMissHtml(n, spec) {
     const A = anaOf(n), need = spec.required_columns || [], cok = spec.constant_ok || [], miss = need.filter(c => !(A.ser[c] || (cok.includes(c) && A.stat[c] !== undefined && A.stat[c] !== '')));
     const refMiss = (spec.reference || []).filter(f => f.required && (A.ref[f.name] === undefined) && (f.default === null || f.default === undefined)).map(f => f.name);
@@ -627,6 +627,9 @@
     const opt = vars.filter(v => !need.includes(v.name));
     if (opt.length) h += `<details><summary style="cursor:pointer;margin:6px 0">${t('anaOptional')} (${opt.length})</summary>${opt.map(row).join('')}</details>`;
     h += `<h4>${t('anaRef')}</h4>` + (spec.reference || []).map(f => `<div class="fld"><label title="${esc(f.help || '')}">${esc(f.name)}${f.required ? ' *' : ''}<br><small style="color:var(--ink2)">${esc(f.help || '')}</small></label><div><input data-ana="ref.${f.name}" type="number" step="any" value="${esc(A.ref[f.name] === undefined ? (f.default === null || f.default === undefined ? '' : f.default) : A.ref[f.name])}"></div></div>`).join('');
+    const lv = A.opt && A.opt.level || '';
+    h += `<h4>${t('anaLevel')}</h4><div class="fld"><label>${t('anaLevel')}</label><div><select data-ana="opt.level">${[['', 'lvAll'], ['day', 'lvDay'], ['month', 'lvMonth'], ['year', 'lvYear']].map(([k, l]) => `<option value="${k}" ${lv === k ? 'selected' : ''}>${t(l)}</option>`).join('')}</select></div></div>` +
+      (lv ? `<div class="fld"><label title="${t('anaMinHelp')}">${t('anaMinSamples')}<br><small style="color:var(--ink2)">${t('anaMinHelp')}</small></label><div><input data-ana="opt.min_samples" type="number" min="1" step="1" value="${esc(A.opt.min_samples === undefined ? 30 : A.opt.min_samples)}"></div></div>` : '');
     h += `<div id="anamiss">${anaMissHtml(n, spec)}</div>`;
     h += `<div class="row" style="margin-top:8px"><button class="btn on" data-act="anaRun">▶ ${t('anaRun')}</button></div>`;
     if (A.last) h += `<h4>${t('anaResult')} <small style="color:var(--ink2)">${esc(A.last.at.slice(0, 16).replace('T', ' '))}</small></h4><table class="st">${A.last.rows.slice(0, 14).map(([k, v]) => `<tr><td style="font:11.5px var(--mono)">${esc(k)}</td><td>${fmt(v)}</td></tr>`).join('')}</table><div class="row"><button class="btn" data-act="anaBind">${t('anaApply')}</button></div>`;
@@ -653,15 +656,47 @@
     const stat = {}; for (const [k, v] of Object.entries(A.stat)) if (!A.ser[k] && v !== undefined && v !== '' && isFinite(v)) stat[k] = Number(v);
     const ref = {}; for (const f of spec.reference || []) { const v = A.ref[f.name]; if (v !== undefined && isFinite(v)) ref[f.name] = Number(v); }
     if (!T.length) T = [Date.now()];
-    const body = { unit_type: ut, reference: ref, static: stat, data: { columns: ['timestamp'].concat(sc2), rows: T.map(x => [new Date(x).toISOString()].concat(sc2.map(c => { const v = maps[c].get(x); return v !== undefined && isFinite(v) ? v : null; }))) } };
+    const lvl = (A.opt && A.opt.level) || '', opts = lvl ? { min_samples: A.opt.min_samples === undefined ? 30 : A.opt.min_samples } : {};
+    const body = { unit_type: ut, reference: ref, static: stat, periods: lvl || null, options: opts, data: { columns: ['timestamp'].concat(sc2), rows: T.map(x => [new Date(x).toISOString()].concat(sc2.map(c => { const v = maps[c].get(x); return v !== undefined && isFinite(v) ? v : null; }))) } };
     modal(`<h3 style="margin-top:0">${t('anaTitle')}: ${esc(n.tag)}</h3><p>${t('anaRunning')}</p>`);
     let r; try { r = await (await fetch('/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json(); } catch (e) { return modal(`<p>${esc(t('anaServer'))}</p>`); }
     if (!r.ok) return modal(`<h3 style="margin-top:0">${t('anaFail')}</h3><p style="color:var(--crit)">${esc(r.error || '')}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mcancel">${t('cancel')}</button></div>`);
-    const flat = Cr.seriesFromApi(r), warn = (r.report && r.report.warnings) || [];
+    if (r.mode === 'periods') return anaPeriods(n, r, lvl);
+    const flat = Cr.seriesFromApi(r), warn = ((r.report && r.report.warnings) || []).map(anaWarn);
     A.last = { at: new Date().toISOString(), rows: flat.names.map(k => [k, flat.cols[k][0]]) }; commit(); panel();
     modal(`<h3 style="margin-top:0">${t('anaResult')}: ${esc(n.tag)}</h3><p>${T.length} ${t('anaRows')}</p>` + (warn.length ? `<h4>${t('anaWarn')}</h4><ul>${warn.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '') +
       (flat.names.length ? `<table class="st">${flat.names.slice(0, 40).map(k => `<tr><td style="font:11.5px var(--mono)">${esc(k)}</td><td>${fmt(flat.cols[k][0])}</td></tr>`).join('')}</table>` : '—') +
       `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="mcancel">${t('cancel')}</button>${flat.names.length ? `<button class="btn on" data-act="anaBind">${t('anaApply')}</button>` : ''}</div>`);
+  }
+  function anaWarn(w) {
+    if (/^steady-state not applied/.test(w)) return t('anaWarnSteady');
+    if (/no steady and valid samples/.test(w)) return t('anaWarnNone');
+    return w;
+  }
+  const perLabel = (iso, lvl) => lvl === 'year' ? iso.slice(0, 4) : lvl === 'month' ? iso.slice(0, 7) : iso.slice(0, 10);
+  function anaPeriods(n, r, lvl) {
+    const rows = r.table || [], keys = [];
+    for (const x of rows) for (const [k, v] of Object.entries(x)) if (typeof v === 'number' && !['n_rows', 'n_used'].includes(k) && !keys.includes(k)) keys.push(k);
+    S.anaP = { rows, keys, lvl, metric: S.anaP && keys.includes(S.anaP.metric) ? S.anaP.metric : keys[0] };
+    const head = `<tr><th>${t('anaPeriod')}</th><th>${t('anaUsed')}</th>${keys.slice(0, 8).map(k => `<th>${esc(k)}</th>`).join('')}<th>${t('anaNote')}</th></tr>`;
+    const body = rows.map(x => `<tr><td style="white-space:nowrap">${perLabel(x.period, lvl)}</td><td>${x.n_used}/${x.n_rows}</td>${keys.slice(0, 8).map(k => `<td>${x[k] === undefined || x[k] === null ? '' : fmt(x[k])}</td>`).join('')}<td style="color:var(--warn)">${esc(anaWarn(x.note || ''))}</td></tr>`).join('');
+    modal(`<h3 style="margin-top:0">${t('anaTrend')}: ${esc(n.tag)} · ${t('lv' + lvl[0].toUpperCase() + lvl.slice(1))}</h3>` +
+      (keys.length ? `<div class="fld"><label>${t('anaMetric')}</label><div><select id="anametric">${keys.map(k => `<option ${k === S.anaP.metric ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div></div><div id="anachart">${anaChart()}</div>` : `<p style="color:var(--warn)">${t('anaNoPeriods')}</p>`) +
+      `<div style="overflow:auto;max-height:260px"><table class="st">${head}${body}</table></div>` +
+      `<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="anaCsv">${t('anaCsv')}</button><button class="btn" data-act="mcancel">${t('cancel')}</button></div>`);
+    const sel = $('anametric'); if (sel) sel.onchange = () => { S.anaP.metric = sel.value; $('anachart').innerHTML = anaChart(); };
+  }
+  function anaChart() {
+    const P = S.anaP, k = P.metric, pts = P.rows.map((x, i) => ({ i, v: x[k], l: perLabel(x.period, P.lvl) })).filter(p => typeof p.v === 'number');
+    if (!pts.length) return `<p style="color:var(--ink2)">—</p>`;
+    const W = 560, H = 190, L = 56, R = 12, T = 12, B = 30; let mn = Math.min(...pts.map(p => p.v)), mx = Math.max(...pts.map(p => p.v)); if (mn === mx) { mn -= 1; mx += 1; } const pad = (mx - mn) * .08; mn -= pad; mx += pad;
+    const n = Math.max(1, P.rows.length - 1), X = i => L + (W - L - R) * i / n, Y = v => T + (H - T - B) * (1 - (v - mn) / (mx - mn));
+    const path = pts.map((p, j) => (j ? 'L' : 'M') + X(p.i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join('');
+    const yt = [0, 1, 2, 3, 4].map(j => mn + (mx - mn) * j / 4), step = Math.max(1, Math.ceil(P.rows.length / 8));
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;direction:ltr" role="img" aria-label="${esc(k)}">` +
+      yt.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid, #8884)" stroke-width=".6"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" fill="var(--ink2)">${fmt(v)}</text>`).join('') +
+      P.rows.map((x, i) => i % step === 0 ? `<text x="${X(i)}" y="${H - 10}" text-anchor="${i === P.rows.length - 1 && i > 0 ? 'end' : 'middle'}" font-size="9.5" fill="var(--ink2)">${perLabel(x.period, P.lvl)}</text>` : '').join('') +
+      `<path d="${path}" fill="none" stroke="var(--sel)" stroke-width="1.8"/>` + pts.map(p => `<circle cx="${X(p.i)}" cy="${Y(p.v)}" r="2.6" fill="var(--sel)"><title>${p.l}: ${fmt(p.v)}</title></circle>`).join('') + `</svg>`;
   }
   function anaBind() {
     const n = getRoot('n'); const A = n && n.analysis; if (!A || !A.last) return;
@@ -695,6 +730,7 @@
       case 'lang': LANG = LANG === 'fa' ? 'en' : 'fa'; LS.set('ppee.studio.lang', LANG); chrome(); draw(true); panel(); break;
       case 'togL': $('left').classList.toggle('show'); break; case 'togR': $('right').classList.toggle('show'); break;
       case 'csvFile': $('csvin').click(); break; case 'csvPaste': textModal(t('pasteCsv'), t('csvHelp'), importCsv); break; case 'apiLoad': textModal(t('loadApi'), 'POST /analyze → JSON', loadApiJson); break;
+      case 'anaCsv': { const P = S.anaP; if (P) { const ks = ['period', 'n_used', 'n_rows'].concat(P.keys); download('analysis_' + P.lvl + '.csv', new Blob(['\ufeff' + ks.join(',') + '\n' + P.rows.map(x => ks.map(k => x[k] === undefined || x[k] === null ? '' : String(x[k]).includes(',') ? '"' + x[k] + '"' : x[k]).join(',')).join('\n')], { type: 'text/csv' })); } break; }
       case 'ana': analysisDialog(); break; case 'anaRun': anaRun(); break; case 'anaBind': anaBind(); break;
       case 'anaTable': { const n = getRoot('n'); if (n) anaModal(t('anaTable'), t('anaTableHelp'), x => anaImport(n, x, null)); break; }
       case 'anaSer': { const n = getRoot('n'), c = el.dataset.c; if (n) anaModal(c, t('anaSerHelp'), x => anaImport(n, x, c)); break; }
@@ -725,8 +761,8 @@
     const a = e.target.closest('[data-act]'); if (a) act(a.dataset.act, a);
   });
   document.addEventListener('dragstart', e => { const pi = e.target.closest && e.target.closest('.pal-item'); if (pi) { e.dataTransfer.setData('text/plain', pi.dataset.k); e.dataTransfer.effectAllowed = 'copy'; } });
-  $('right').addEventListener('input', e => { const an = e.target.dataset && e.target.dataset.ana; if (an) { const n = getRoot('n'); if (!n) return; const [g, ...r] = an.split('.'), key = r.join('.'), A = anaOf(n); if (e.target.value === '') delete A[g][key]; else A[g][key] = Number(e.target.value); commitSoon(); return; } const b = e.target.dataset && e.target.dataset.b; if (!b) return; const ty = e.target.dataset.t; const val = ty === 'bool' ? e.target.checked : e.target.value; if (setPath(b, val, ty)) { commitSoon(); draw(); if (/\.(rot|w|h|tag|medium)$/.test(b)) status(); } });
-  $('right').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ana) { commit(); const n = getRoot('n'), m = $('anamiss'); if (n && m && S.schema) m.innerHTML = anaMissHtml(n, S.schema[symOf(n).unit]); return; } const b = e.target.dataset && e.target.dataset.b; if (!b) return; if (/\.(rot|medium|flip)$/.test(b) || b.startsWith('d.sheet') || b.startsWith('d.title') || /\.bind\.\d+\.tag$/.test(b)) { commit(); draw(true); if (!/title/.test(b)) panel(); } });
+  $('right').addEventListener('input', e => { const an = e.target.dataset && e.target.dataset.ana; if (an) { const n = getRoot('n'); if (!n) return; const [g, ...r] = an.split('.'), key = r.join('.'), A = anaOf(n); A.opt = A.opt || {}; if (e.target.value === '') delete A[g][key]; else A[g][key] = key === 'level' ? e.target.value : Number(e.target.value); commitSoon(); return; } const b = e.target.dataset && e.target.dataset.b; if (!b) return; const ty = e.target.dataset.t; const val = ty === 'bool' ? e.target.checked : e.target.value; if (setPath(b, val, ty)) { commitSoon(); draw(); if (/\.(rot|w|h|tag|medium)$/.test(b)) status(); } });
+  $('right').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ana) { commit(); if (e.target.dataset.ana === 'opt.level') { panel(); return; } const n = getRoot('n'), m = $('anamiss'); if (n && m && S.schema) m.innerHTML = anaMissHtml(n, S.schema[symOf(n).unit]); return; } const b = e.target.dataset && e.target.dataset.b; if (!b) return; if (/\.(rot|medium|flip)$/.test(b) || b.startsWith('d.sheet') || b.startsWith('d.title') || /\.bind\.\d+\.tag$/.test(b)) { commit(); draw(true); if (!/title/.test(b)) panel(); } });
   document.addEventListener('input', e => {
     if (e.target.id === 'q') { S.q = e.target.value; palette(); }
     else if (e.target.id === 'tpos') { S.idx = +e.target.value; dockTime(); draw(); if (S.tab === 'data') dataStatsLive(); }

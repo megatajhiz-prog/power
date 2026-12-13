@@ -71,3 +71,14 @@ def test_serve_ui_and_analyze_same_origin():
     assert "/analyze" in html and "SCHEMA" in html
     sch = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{port}/schema").read())
     assert "GT" in sch
+
+
+def test_periods_min_samples_for_daily_data():
+    idx = pd.date_range("2025-01-01", "2025-03-31", freq="1D")
+    opts = {"min_load": 10_000}
+    res = api.handle(payload(idx, periods="month", options=opts))
+    assert res["ok"] and "fewer than 30" in res["table"][1]["note"]   # February has 28 daily rows
+    res = api.handle(payload(idx, periods="month", options={**opts, "min_samples": 5}))
+    assert res["ok"] and all(r["n_used"] > 0 for r in res["table"]) and len(res["table"]) == 3
+    assert not api.handle(payload(idx, periods="month", options={"min_samples": 0}))["ok"]
+    assert api.handle(payload(idx, options={**opts, "min_samples": 5}))["ok"]   # ignored in single mode
